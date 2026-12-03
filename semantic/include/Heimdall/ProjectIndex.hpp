@@ -34,7 +34,6 @@ namespace heimdall
 			No,
 			Yes,
 			Unknown
-		}
 		};
 
 		static ProjectIndex Build(const IncludeProfile& profile);
