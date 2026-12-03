@@ -13,7 +13,6 @@ add_library(heimdall_core STATIC
   src/SourceSnapshot.cpp
   src/TokenSnapshot.cpp
   src/MappedBuffer.cpp
-  src/SyntaxTree.cpp
   src/Formatter.cpp
   src/FormatterDeclarations.cpp
   src/Lexer.cpp

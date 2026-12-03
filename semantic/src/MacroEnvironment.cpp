@@ -769,21 +769,21 @@ namespace heimdall
 		bool Readable(const std::filesystem::path& path) const
 		{
 			const auto key = path.generic_string();
-			if (const auto found = mReadable.find(key); found != mReadable.end())
+			if (const auto found = mReadableCache.find(key); found != mReadableCache.end())
 			{
 				return found->second;
 			}
 
 			if (mOptions.overlay != nullptr && mOptions.overlay->Find(path))
 			{
-				mReadable.emplace(key, true);
+				mReadableCache.emplace(key, true);
 				return true;
 			}
 
 			std::error_code ec;
 			++mEnv.mMetrics.resolutionQueries;
 			const bool readable = std::filesystem::is_regular_file(path, ec);
-			mReadable.emplace(key, readable);
+			mReadableCache.emplace(key, readable);
 			return readable;
 		}
 
@@ -806,13 +806,13 @@ namespace heimdall
 			const std::filesystem::path& includerDir) const
 		{
 			const auto key = QueryKey(request, includerDir);
-			if (const auto found = mResolutions.find(key); found != mResolutions.end())
+			if (const auto found = mResolutionCache.find(key); found != mResolutionCache.end())
 			{
 				return found->second;
 			}
 
 			auto result = ResolvePath(request, includerDir);
-			mResolutions.emplace(key, result);
+			mResolutionCache.emplace(key, result);
 			return result;
 		}
 
@@ -1037,7 +1037,7 @@ namespace heimdall
 
 		std::uint64_t FileStamp(const std::string& path) const
 		{
-			if (const auto found = mStamps.find(path); found != mStamps.end())
+			if (const auto found = mStampCache.find(path); found != mStampCache.end())
 			{
 				return found->second;
 			}
@@ -1045,7 +1045,7 @@ namespace heimdall
 			++mEnv.mMetrics.metadataQueries;
 			HEIMDALL_TRACE_SCOPE_DETAIL(Io, "HeaderStamp", path);
 			const auto stamp = Stamp(path, mOptions.overlay);
-			mStamps.emplace(path, stamp);
+			mStampCache.emplace(path, stamp);
 			return stamp;
 		}
 
@@ -1204,9 +1204,9 @@ namespace heimdall
 		std::vector<std::filesystem::path> mDirectories;
 		std::vector<std::filesystem::path> mFiles;
 		std::unordered_map<std::string, std::shared_ptr<const std::string>> mContents;
-		mutable std::unordered_map<std::string, std::uint64_t> mStamps;
-		mutable std::unordered_map<std::string, bool> mReadable;
-		mutable std::unordered_map<std::string, std::optional<std::filesystem::path>> mResolutions;
+		mutable std::unordered_map<std::string, std::uint64_t> mStampCache;
+		mutable std::unordered_map<std::string, bool> mReadableCache;
+		mutable std::unordered_map<std::string, std::optional<std::filesystem::path>> mResolutionCache;
 		std::unordered_map<std::string, std::string> mGuards;
 		std::unordered_set<std::string> mOnce;
 		std::unordered_set<std::string> mSeen;

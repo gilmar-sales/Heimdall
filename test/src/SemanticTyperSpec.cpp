@@ -1062,11 +1062,11 @@ TEST(Typer, BuiltinCastsTypeTheirWholeExpression)
 TEST(Typer, NodeTypeCoversEveryExpression)
 {
     const Typed typed(Body("int i = 0; long l = 0; auto x = i + l;"));
-    const auto& nodes = typed.tree.Nodes();
+    const auto& nodes = typed.tree.NodesSoA();
     std::size_t binary = 0;
     for (std::uint32_t node = 0; node < nodes.size(); ++node)
     {
-        if (nodes[node].kind == heimdall::GrammarKind::BinaryExpression)
+        if (nodes.Kind(node) == heimdall::GrammarKind::BinaryExpression)
         {
             ++binary;
             EXPECT_EQ(typed.types.Spell(typed.types.NodeType(node)), "long");

@@ -1,3 +1,6 @@
+# Heimdall (.heimdall.json) is the authoritative formatter configuration; this file only
+# approximates it for editors/tools that read .clang-format. Do not run clang-format as a
+# competing formatter.
 BasedOnStyle: Microsoft
 AlignAfterOpenBracket: Align
 AlignConsecutiveMacros: true
@@ -28,5 +31,6 @@ SpaceAfterCStyleCast: true
 SpaceAfterLogicalNot: false
 SpaceBeforeCpp11BracedList: true
 SpaceBeforeParens: ControlStatements
-UseTab: Never
+UseTab: Always
+TabWidth: 4
 PenaltyIndentedWhitespace: 1

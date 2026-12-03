@@ -4,16 +4,16 @@
 #include <cstdint>
 #include <iterator>
 #include <memory>
-#include <mutex>
 #include <stop_token>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
+#include <Heimdall/CppStandard.hpp>
+#include <Heimdall/Lexer.hpp>
 #include <Heimdall/MacroResolver.hpp>
 #include <Heimdall/Preprocessor.hpp>
-#include <Heimdall/SyntaxTree.hpp>
 #include <Heimdall/TypeNames.hpp>
 
 namespace heimdall
@@ -107,16 +107,6 @@ namespace heimdall
 		Type,
 		Compound,
 		Nested
-	};
-
-	// AoS layout (kept for backward compatibility)
-	struct GrammarNode
-	{
-		GrammarKind kind;
-		std::uint32_t first_token;
-		std::uint32_t token_count;
-		std::uint32_t parent;
-		std::uint32_t subtree_end;
 	};
 
 	// SoA layout: hot columns split for cache-friendly filtering
@@ -231,9 +221,7 @@ namespace heimdall
 			{
 				return soa.subtree_end[index];
 			}
-		}
-
-		;
+		};
 
 		View operator[](std::size_t i) const noexcept
 		{
@@ -373,14 +361,6 @@ namespace heimdall
 			return m_nodes_soa;
 		}
 
-		// AoS view for backward compatibility (constructed on demand)
-		// NOTE: Avoid in hot paths. Use NodesSoA() and GrammarNodeSoA::View instead.
-		const std::vector<GrammarNode>& Nodes() const noexcept
-		{
-			EnsureNodesAoS();
-			return m_nodes_aos;
-		}
-
 		const std::vector<GrammarDiagnostic>& Diagnostics() const noexcept
 		{
 			return m_diagnostics;
@@ -461,7 +441,7 @@ namespace heimdall
 		// Name extraction that reads raw tokens must skip them too.
 		bool IsDecorationToken(std::size_t token) const noexcept
 		{
-			return token < m_decoration.size() && m_decoration[token];
+			return token < m_decoration.size() && m_decoration[token] != 0;
 		}
 
 		std::string_view Text(const Token& token) const noexcept
@@ -488,7 +468,7 @@ namespace heimdall
 
 				Iterator() = default;
 
-				std::size_t operator * () const noexcept
+				std::size_t operator*() const noexcept
 				{
 					return m_index;
 				}
@@ -498,7 +478,7 @@ namespace heimdall
 				Iterator operator++(int) noexcept
 				{
 					auto old = *this;
-					++ * this;
+					++(*this);
 					return old;
 				}
 
@@ -523,9 +503,7 @@ namespace heimdall
 				std::size_t m_index         = 0;
 				std::size_t m_end           = 0;
 				std::size_t m_parent        = 0;
-			}
-
-			;
+			};
 
 			Iterator begin() const noexcept
 			{
@@ -551,9 +529,7 @@ namespace heimdall
 			std::size_t m_begin;
 			std::size_t m_end;
 			std::size_t m_parent;
-		}
-
-		;
+		};
 
 		ChildRange DirectChildren(std::size_t node_index) const noexcept;
 
@@ -566,7 +542,7 @@ namespace heimdall
 			return m_owned_source;
 		}
 
-		/** Backing container estimate, including an existing AoS adapter but excluding source. */
+		/** Backing container estimate, excluding source. */
 		[[nodiscard]] std::size_t StorageBytes() const noexcept;
 
 		// Drops the tree's claim on the source text and the view of it. Afterwards
@@ -611,13 +587,6 @@ namespace heimdall
 
 		void Build(const ParserOptions& options, std::stop_token stop, const ParseReuse* reuse);
 
-		// Lazy construction of AoS view for backward compatibility
-		mutable std::vector<GrammarNode> m_nodes_aos;
-		mutable bool m_nodes_aos_dirty                     = true;
-		mutable std::shared_ptr<std::mutex> mNodesAoSMutex = std::make_shared<std::mutex>();
-
-		void EnsureNodesAoS() const;
-
 		std::shared_ptr<const std::string> m_owned_source;
 		std::shared_ptr<const TypeNameOracle> m_type_names;
 		std::string_view m_source;
@@ -630,7 +599,7 @@ namespace heimdall
 		std::shared_ptr<const MacroResolver> m_macro_resolver;
 		std::shared_ptr<const Preprocessor::MacroMap> mPredefinedMacros;
 		bool m_cancelled = false;
-		std::vector<bool> m_decoration;
+		std::vector<std::uint8_t> m_decoration;
 		std::vector<TopLevelItem> m_items;
 		std::size_t m_reused_items = 0;
 		ParseMetrics mMetrics;

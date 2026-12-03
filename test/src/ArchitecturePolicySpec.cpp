@@ -1,9 +1,13 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <regex>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <tuple>
 #include <vector>
 
 namespace
@@ -29,6 +33,31 @@ namespace
         }
 
         return result;
+    }
+
+    std::vector<std::string> HeimdallDependencies(
+        const fs::path& cmakeFile,
+        std::string_view target)
+    {
+        const auto contents = Read(cmakeFile);
+        const std::regex linkExpression(
+            "target_link_libraries\\s*\\(\\s*" + std::string(target) + "\\s+([^)]*)\\)");
+        const std::regex dependencyExpression("heimdall::([A-Za-z0-9_-]+)");
+        std::vector<std::string> dependencies;
+        for (std::sregex_iterator block(contents.begin(), contents.end(), linkExpression), end;
+            block != end; ++block)
+        {
+            const std::string body = (*block)[1].str();
+            for (std::sregex_iterator dependency(body.begin(), body.end(), dependencyExpression),
+                dependencyEnd;
+                dependency != dependencyEnd; ++dependency)
+            {
+                dependencies.push_back((*dependency)[1].str());
+            }
+        }
+
+        std::ranges::sort(dependencies);
+        return dependencies;
     }
 
     void NoIncludes(const fs::path& directory, const std::vector<std::string>& forbidden)
@@ -89,5 +118,28 @@ namespace
         EXPECT_EQ(api.find("#include <Heimdall/TypeModel"), std::string::npos);
         EXPECT_EQ(api.find("#include <Heimdall/AnalysisContext"), std::string::npos);
         EXPECT_EQ(api.find("simdjson.h"), std::string::npos);
+    }
+
+    TEST(ArchitecturePolicy, TargetDependenciesMatchTheModuleDag)
+    {
+        const fs::path root(HEIMDALL_SOURCE_DIR);
+        const std::vector<std::tuple<fs::path, std::string, std::vector<std::string>>> targets {
+            {"core/CMakeLists.txt", "heimdall_core", {}},
+            {"semantic/CMakeLists.txt", "heimdall_semantic", {"core"}},
+            {"index/CMakeLists.txt", "heimdall_index", {"semantic"}},
+            {"analysis/CMakeLists.txt", "heimdall_analysis", {"semantic"}},
+            {"refactor/CMakeLists.txt", "heimdall_refactor", {"analysis", "index"}},
+            {"config/CMakeLists.txt", "heimdall_config", {"core"}},
+            {"profiling/CMakeLists.txt", "heimdall_profiling", {"core"}},
+            {"src/CMakeLists.txt", "heimdall_cli", {"analysis", "config", "profiling"}},
+            {"lsp/CMakeLists.txt", "heimdall_lsp", {"config", "index", "profiling", "refactor"}},
+            {"src/CMakeLists.txt", "heimdall", {"cli"}},
+            {"lsp/CMakeLists.txt", "heimdall-lsp", {"lsp"}},
+        };
+
+        for (const auto& [cmakeFile, target, expected] : targets)
+        {
+            EXPECT_EQ(HeimdallDependencies(root / cmakeFile, target), expected) << target;
+        }
     }
 } // namespace

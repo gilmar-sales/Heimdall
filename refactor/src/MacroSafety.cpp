@@ -183,10 +183,12 @@ namespace heimdall::refactor_detail
 			GetExitCodeProcess(process.hProcess, &status);
 			CloseHandle(process.hProcess);
 #else
+			std::vector<std::string> argumentStorage(arguments.begin(), arguments.end());
 			std::vector<char*> argv;
-			for (const auto& argument : arguments)
+			argv.reserve(argumentStorage.size() + 1);
+			for (auto& argument : argumentStorage)
 			{
-				argv.push_back(const_cast<char*>(argument.c_str()));
+				argv.push_back(argument.data());
 			}
 
 			argv.push_back(nullptr);

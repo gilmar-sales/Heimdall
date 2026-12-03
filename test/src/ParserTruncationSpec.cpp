@@ -32,11 +32,14 @@ namespace
 
     std::size_t CountErrors(const heimdall::ParseTree& tree)
     {
-        return static_cast<std::size_t>(
-            std::count_if(tree.Nodes().begin(), tree.Nodes().end(),[](const auto& node)
-            {
-                return node.kind == GrammarKind::Error || node.kind == GrammarKind::ErrorExpression;
-            }));
+        const auto& soa = tree.NodesSoA();
+        std::size_t errors = 0;
+        for (std::size_t i = 0; i < soa.size(); ++i)
+        {
+            errors += soa.Kind(i) == GrammarKind::Error || soa.Kind(i) == GrammarKind::ErrorExpression;
+        }
+
+        return errors;
     }
 
     TEST(ParserTruncation, EveryPrefixParsesWithBoundedErrorsAndTime)
@@ -55,13 +58,14 @@ namespace
             // Hang guard, deliberately loose so a loaded CI machine cannot flake it.
             ASSERT_LT(elapsed, std::chrono::seconds(2)) << "prefix of " << length << " bytes";
             ASSERT_FALSE(tree.Cancelled());
-            ASSERT_FALSE(tree.Nodes().empty()) << "prefix of " << length << " bytes";
-            ASSERT_EQ(tree.Nodes()[heimdall::ParseTree::RootNode].kind,
+            const auto& soa = tree.NodesSoA();
+            ASSERT_FALSE(soa.empty()) << "prefix of " << length << " bytes";
+            ASSERT_EQ(soa.Kind(heimdall::ParseTree::RootNode),
                       GrammarKind::TranslationUnit);
-            for (const auto& node : tree.Nodes())
+            for (std::size_t i = 0; i < soa.size(); ++i)
             {
-                ASSERT_LE(node.subtree_end, tree.Nodes().size());
-                ASSERT_LE(static_cast<std::size_t>(node.first_token) + node.token_count,
+                ASSERT_LE(soa.SubtreeEnd(i), soa.size());
+                ASSERT_LE(static_cast<std::size_t>(soa.FirstToken(i)) + soa.TokenCount(i),
                           tree.Tokens().size());
             }
 

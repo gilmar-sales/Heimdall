@@ -72,11 +72,12 @@ namespace
     std::string Describe(const ParseTree& tree)
     {
         std::string out;
-        for (const auto& node : tree.Nodes())
+        const auto& soa = tree.NodesSoA();
+        for (std::size_t i = 0; i < soa.size(); ++i)
         {
-            out += std::to_string(static_cast<int>(node.kind)) + ":" +
-                std::to_string(node.first_token) + ":" + std::to_string(node.token_count) + ":" +
-                std::to_string(node.parent) + ":" + std::to_string(node.subtree_end) + " ";
+            out += std::to_string(static_cast<int>(soa.Kind(i))) + ":" +
+                std::to_string(soa.FirstToken(i)) + ":" + std::to_string(soa.TokenCount(i)) + ":" +
+                std::to_string(soa.Parent(i)) + ":" + std::to_string(soa.SubtreeEnd(i)) + " ";
         }
 
         out += "|";

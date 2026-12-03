@@ -852,7 +852,7 @@ namespace heimdall
 			bool SatisfiedBy(const std::filesystem::path& header) const
 			{
 				const std::string key = Key(header);
-				if (const auto cached = m_satisfied.find(key); cached != m_satisfied.end())
+				if (const auto cached = mSatisfiedCache.find(key); cached != mSatisfiedCache.end())
 				{
 					return cached->second;
 				}
@@ -871,7 +871,7 @@ namespace heimdall
 					satisfied = std::filesystem::equivalent(m_direct_headers[i], header, ec) && !ec;
 				}
 
-				m_satisfied.emplace(key, satisfied);
+				mSatisfiedCache.emplace(key, satisfied);
 				return satisfied;
 			}
 
@@ -1011,7 +1011,7 @@ namespace heimdall
 			std::unordered_set<std::string> m_using;
 			bool m_prefer_angle  = false;
 			bool m_external_base = false;
-			mutable std::unordered_map<std::string, bool> m_satisfied;
+			mutable std::unordered_map<std::string, bool> mSatisfiedCache;
 		};
 
 	} // namespace

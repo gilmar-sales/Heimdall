@@ -185,7 +185,7 @@ resultados de preprocessing; os 2,07 MiB antigos não são uma medida diretament
 comparável aos 2,67 MiB atuais. Fonte, overhead do alocador, estruturas semânticas
 e memória total do servidor são medidas distintas.
 
-Dados: [DocumentMemory.txt](bench/results/2026-10-10/DocumentMemory.txt).
+Dados: [DocumentMemory.txt](../bench/results/2026-10-10/DocumentMemory.txt).
 
 ### Microbenchmarks de buffers
 
@@ -208,7 +208,7 @@ CV de parede de até 1,5%. A janela inicial de 4 KiB foi substituída por 256 by
 após medir seu custo excessivo em documentos pequenos. Esses resultados não
 incluem materialização compatível, parsing, semântica ou transporte LSP.
 
-Resultados completos: [Snapshots.json](bench/results/2026-10-10/Snapshots.json).
+Resultados completos: [Snapshots.json](../bench/results/2026-10-10/Snapshots.json).
 
 ### Publicação e parsing no workspace
 
@@ -227,7 +227,7 @@ era 0,733 ms: **esse caminho não apresentou ganho**. A contagem de itens
 reutilizados não demonstra menor custo total. O pin manteve o valor histórico
 de aproximadamente 27,5 ns.
 
-Resultados completos: [Workspace.json](bench/results/2026-10-10/Workspace.json).
+Resultados completos: [Workspace.json](../bench/results/2026-10-10/Workspace.json).
 
 ## Mudanças arquiteturais ainda pendentes
 

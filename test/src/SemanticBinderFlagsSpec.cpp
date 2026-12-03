@@ -161,13 +161,13 @@ TEST(BinderCode, SignificantTokensAreCodeOnlyAndAscending)
 TEST(BinderNodes, ChildrenOfListsEveryNodeUnderItsParent)
 {
     Bound bound("namespace n { int a; int b; }\nint c;\n");
-    const auto& nodes = bound.tree.Nodes();
+    const auto& nodes = bound.tree.NodesSoA();
     std::size_t total = 0;
     for (std::uint32_t node = 0; node < nodes.size(); ++node)
     {
         for (const auto child : bound.model.ChildrenOf(node))
         {
-            EXPECT_EQ(nodes[child].parent, node);
+            EXPECT_EQ(nodes.Parent(child), node);
             ++total;
         }
     }
@@ -180,7 +180,7 @@ TEST(BinderNodes, ChildrenOfListsEveryNodeUnderItsParent)
 TEST(BinderNodes, ScopeOfNodeFollowsTheEnclosingDefinition)
 {
     Bound bound("namespace n { struct S { int m; }; }\nint g;\n");
-    const auto& nodes = bound.tree.Nodes();
+    const auto& nodes = bound.tree.NodesSoA();
     const auto& scopes = bound.model.Scopes();
     const auto m = bound.Find("m");
     const auto g = bound.Find("g");

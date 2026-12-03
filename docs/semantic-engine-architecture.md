@@ -1,6 +1,6 @@
 # Arquitetura do motor semântico
 
-Este documento define as boas práticas e a arquitetura do motor semântico do Heimdall, necessário para concluir as regras marcadas como "Não implementada" em [rule-engine-roadmap.md](rule-engine-roadmap.md). Segue os pilares de [architecture-review-prompt.md](../architecture-review-prompt.md): memória, strings, concorrência, incrementalidade e layout de dados.
+Este documento define as boas práticas e a arquitetura do motor semântico do Heimdall, necessário para concluir as regras marcadas como "Não implementada" em [rule-engine-roadmap.md](rule-engine-roadmap.md). Segue os pilares de [architecture-review-prompt.md](architecture-review-prompt.md): memória, strings, concorrência, incrementalidade e layout de dados.
 
 ## Princípios
 

@@ -149,6 +149,10 @@ namespace heimdall::cli
 			{
 				options.write = true;
 			}
+			else if (arg == "--check")
+			{
+				options.checkFormat = true;
+			}
 			else if (arg == "--fix")
 			{
 				options.fix = true;
@@ -307,6 +311,18 @@ namespace heimdall::cli
 		if (options.write && options.command != Command::Format)
 		{
 			std::cerr << "--write is only supported by format\n";
+			return false;
+		}
+
+		if (options.checkFormat && options.command != Command::Format)
+		{
+			std::cerr << "--check is only supported by format\n";
+			return false;
+		}
+
+		if (options.write && options.checkFormat)
+		{
+			std::cerr << "--write and --check cannot be combined\n";
 			return false;
 		}
 

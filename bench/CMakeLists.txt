@@ -13,7 +13,6 @@ add_executable(CoreBench
   src/SnapshotBench.cpp
   src/ArenaBench.cpp
   src/MappedBufferBench.cpp
-  src/SyntaxTreeBench.cpp
   src/FormatterBench.cpp
   src/LexerBench.cpp
   src/PreprocessorBench.cpp

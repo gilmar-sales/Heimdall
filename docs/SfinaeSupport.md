@@ -1,7 +1,7 @@
 # Suporte a SFINAE: estado da implementação
 
 Esta entrega implementa um **subconjunto local e conservador**, não a totalidade do
-[plano](../reports/Plano%20de%20suporte%20a%20SFINAE.md) nem conformidade integral de C++.
+[plano](reports/Plano%20de%20suporte%20a%20SFINAE.md) nem conformidade integral de C++.
 O lexer continua lossless: SFINAE não introduz tokens ou keywords, e `>>` permanece
 um token físico, inclusive quando o parser o interpreta como fechamento de templates.
 

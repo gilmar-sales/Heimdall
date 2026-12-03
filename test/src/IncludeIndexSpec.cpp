@@ -779,9 +779,10 @@ TEST(IncludeIndexSpec, TypeNamesFeedTheParserOfTheIncludingFile)
     const auto count = [](const heimdall::ParseTree& tree, heimdall::GrammarKind kind)
     {
         std::size_t n = 0;
-        for (const auto& node : tree.Nodes())
+        const auto& soa = tree.NodesSoA();
+        for (std::size_t i = 0; i < soa.size(); ++i)
         {
-            n += node.kind == kind;
+            n += soa.Kind(i) == kind;
         }
 
         return n;

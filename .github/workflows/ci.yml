@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Linux gcc-16 (${{ matrix.preset }})
+    runs-on: ubuntu-latest
+    # Sanitizer jobs are advisory until the baseline is clean.
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: release
+            experimental: false
+          - preset: asan-ubsan
+            experimental: true
+          - preset: tsan
+            experimental: true
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Add ubuntu-toolchain-r PPA
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y software-properties-common
+        sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
+        sudo apt-get update
+
+    - name: Cache and install gcc-16
+      uses: awalsh128/cache-apt-pkgs-action@v1
+      with:
+        packages: gcc-16 g++-16
+        version: gcc16-1.0
+
+    - name: Switch default gcc/g++ to 16
+      run: |
+        sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-16 100 --slave /usr/bin/g++ g++ /usr/bin/g++-16 --slave /usr/bin/gcov gcov /usr/bin/gcov-16
+        sudo update-alternatives --set gcc /usr/bin/gcc-16
+        gcc --version
+        g++ --version
+
+    - name: Install Ninja
+      run: sudo apt-get install -y ninja-build
+
+    - name: Configure
+      run: >
+        cmake --preset ${{ matrix.preset }}
+        -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+        -DHEIMDALL_BUILD_BENCHMARKS=OFF
+
+    - name: Build
+      run: cmake --build --preset ${{ matrix.preset }} --parallel
+
+    - name: Test
+      env:
+        TSAN_OPTIONS: halt_on_error=1
+        UBSAN_OPTIONS: print_stacktrace=1
+      run: ctest --preset ${{ matrix.preset }}
+
+    - name: Dogfood changed C++ and lint
+      if: matrix.preset == 'release'
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BEFORE_SHA: ${{ github.event.before }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        if [[ "$EVENT_NAME" == "pull_request" ]]; then
+          base="$PR_BASE_SHA"
+        else
+          base="$BEFORE_SHA"
+        fi
+        if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+          base="$(git rev-list --max-count=2 HEAD | tail -n1)"
+        fi
+        mapfile -d '' changed_cpp < <(git diff --name-only -z "$base" "$GITHUB_SHA" -- '*.cpp' '*.hpp')
+        if ((${#changed_cpp[@]})); then
+          ./build/release/src/heimdall format --check "${changed_cpp[@]}"
+        fi
+        ./build/release/src/heimdall lint core/src

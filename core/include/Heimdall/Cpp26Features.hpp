@@ -20,7 +20,7 @@ namespace heimdall
 {
 
 	/**
-	 * @breaf Feature-test macro value observed in the compiler or standard library.
+	 * @brief Feature-test macro value observed in the compiler or standard library.
 	 */
 	struct Cpp26Feature
 	{

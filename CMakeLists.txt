@@ -25,6 +25,10 @@ if (MINGW)
   string(APPEND CMAKE_EXE_LINKER_FLAGS " -static -static-libgcc -static-libstdc++")
 endif ()
 
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(CompilerWarnings)
+include(Sanitizers)
+
 include(FetchContent)
 
 set(SIMDJSON_STATIC_REFLECTION_MODE ON CACHE STRING "Enable simdjson C++26 reflection support" FORCE)
@@ -68,3 +72,14 @@ endif ()
 if (HEIMDALL_BUILD_BENCHMARKS)
   add_subdirectory(bench)
 endif ()
+
+foreach (_heimdall_target IN ITEMS
+    heimdall_core heimdall_semantic heimdall_config heimdall_profiling heimdall_index
+    heimdall_analysis heimdall_refactor heimdall_cli heimdall_lsp heimdall heimdall-lsp
+    Tests_run Cpp26ReflectionProbe CliSemanticFixture CoreBench SemanticBench WorkspaceBench
+    LspLatencyBench SymbolBench DocumentMemoryBench RefactorBench ParserTruncationFuzz IndexBench
+    MacroBench)
+  if (TARGET ${_heimdall_target})
+    heimdall_enable_warnings(${_heimdall_target})
+  endif ()
+endforeach ()

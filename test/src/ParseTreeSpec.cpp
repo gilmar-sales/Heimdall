@@ -3,6 +3,7 @@
 #include <Heimdall/ParseTree.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -15,10 +16,33 @@
 namespace
 {
 
+    struct TestGrammarNode
+    {
+        heimdall::GrammarKind kind;
+        std::uint32_t first_token;
+        std::uint32_t token_count;
+        std::uint32_t parent;
+        std::uint32_t subtree_end;
+    };
+
+    std::vector<TestGrammarNode> TestNodes(const heimdall::ParseTree& tree)
+    {
+        const auto& soa = tree.NodesSoA();
+        std::vector<TestGrammarNode> nodes;
+        nodes.reserve(soa.size());
+        for (std::size_t i = 0; i < soa.size(); ++i)
+        {
+            nodes.push_back({soa.Kind(i), soa.FirstToken(i), soa.TokenCount(i), soa.Parent(i),
+                soa.SubtreeEnd(i)});
+        }
+
+        return nodes;
+    }
+
     std::size_t Count(const heimdall::ParseTree& tree, heimdall::GrammarKind kind)
     {
         std::size_t count = 0;
-        for (const auto& node : tree.Nodes())
+        for (const auto& node : TestNodes(tree))
         {
             count += node.kind == kind;
         }
@@ -389,7 +413,7 @@ TEST(ParseTreeSpec, ConstrainedPlaceholdersKeepTheDeclaredName)
 
     EXPECT_TRUE(tree.Diagnostics().empty());
     std::vector<std::string_view> names;
-    for (const auto& node : tree.Nodes())
+    for (const auto& node : TestNodes(tree))
     {
         if (node.kind == heimdall::GrammarKind::DeclaredName)
         {
@@ -449,7 +473,7 @@ TEST(ParseTreeSpec, RequiresExpressionsParseLocalParameters)
     EXPECT_TRUE(tree.Diagnostics().empty());
     EXPECT_EQ(Count(tree, heimdall::GrammarKind::ParameterDeclaration), 2);
     std::vector<std::string_view> names;
-    for (const auto& node : tree.Nodes())
+    for (const auto& node : TestNodes(tree))
     {
         if (node.kind == heimdall::GrammarKind::DeclaredName)
         {
@@ -844,14 +868,15 @@ TEST(ParseTreeSpec, MaintainsValidParentLinksAndContainedTokenRanges)
         "template<class T, class U> struct Pair { T first; U second; };\n"
         "int f(Pair<int, long> p) { return p.first + p.second * 2; }\n";
     const auto tree = heimdall::ParseTree::Parse(source);
-    ASSERT_FALSE(tree.Nodes().empty());
-    EXPECT_EQ(tree.Nodes()[heimdall::ParseTree::RootNode].kind,
+    const auto nodes = TestNodes(tree);
+    ASSERT_FALSE(nodes.empty());
+    EXPECT_EQ(nodes[heimdall::ParseTree::RootNode].kind,
               heimdall::GrammarKind::TranslationUnit);
-    for (std::size_t i = 1; i < tree.Nodes().size(); ++i)
+    for (std::size_t i = 1; i < nodes.size(); ++i)
     {
-        const auto& node = tree.Nodes()[i];
-        ASSERT_LT(node.parent, tree.Nodes().size());
-        const auto& parent = tree.Nodes()[node.parent];
+        const auto& node = nodes[i];
+        ASSERT_LT(node.parent, nodes.size());
+        const auto& parent = nodes[node.parent];
         EXPECT_LE(parent.first_token, node.first_token);
         EXPECT_LE(node.first_token + node.token_count, parent.first_token + parent.token_count);
     }
@@ -1126,10 +1151,11 @@ TEST(ParseTreeSpec, ReportsMissingSemicolonBetweenStructMembers)
     EXPECT_EQ(tree.Diagnostics()[1].message, "expected ';' before 'int'");
     EXPECT_EQ(tree.Diagnostics()[1].offset, source.find("int inputs"));
     // Shrunk declaration nodes must still be contained in their parents.
-    for (std::size_t i = 1; i < tree.Nodes().size(); ++i)
+    const auto nodes = TestNodes(tree);
+    for (std::size_t i = 1; i < nodes.size(); ++i)
     {
-        const auto& node = tree.Nodes()[i];
-        const auto& parent = tree.Nodes()[node.parent];
+        const auto& node = nodes[i];
+        const auto& parent = nodes[node.parent];
         EXPECT_LE(parent.first_token, node.first_token);
         EXPECT_LE(node.first_token + node.token_count, parent.first_token + parent.token_count);
     }
@@ -1304,7 +1330,7 @@ TEST(ParseTreeSpec, AccessSpecifierIsALabelNotADeclaration)
     // Every member is its own declaration with its own declared name.
     EXPECT_EQ(Count(tree, heimdall::GrammarKind::FunctionDeclaration), 2);
     std::size_t names = 0;
-    for (const auto& node : tree.Nodes())
+    for (const auto& node : TestNodes(tree))
     {
         if (node.kind != heimdall::GrammarKind::DeclaredName)
         {
@@ -1346,7 +1372,7 @@ TEST(ParseTreeSpec, UnnamedConstQualifiedPointerParametersAreNotMissingCommas)
     {
         const auto tree = heimdall::ParseTree::Parse(source);
         EXPECT_TRUE(tree.Diagnostics().empty()) << source << tree.Diagnostics().front().message;
-        for (const auto& node : tree.Nodes())
+        for (const auto& node : TestNodes(tree))
         {
             if (node.kind != heimdall::GrammarKind::DeclaredName)
             {
@@ -1358,12 +1384,12 @@ TEST(ParseTreeSpec, UnnamedConstQualifiedPointerParametersAreNotMissingCommas)
     }
 }
 
-TEST(ParseTreeSpec, SoaColumnsMatchTheAosCompatibilityView)
+TEST(ParseTreeSpec, SoaColumnsRemainConsistent)
 {
     const auto tree = heimdall::ParseTree::Parse(
         "#include <vector>\nnamespace n { struct S { int v; }; int f(int a) { return a; } }\n");
     const auto& soa = tree.NodesSoA();
-    const auto& aos = tree.Nodes();
+    const auto& aos = TestNodes(tree);
     ASSERT_EQ(soa.size(), aos.size());
     ASSERT_FALSE(soa.empty());
     ASSERT_EQ(soa.kind.size(), soa.parent.size());
@@ -1575,14 +1601,15 @@ TEST(ParseTreeSpec, HeaderTypeNamesComeFromTheOracle)
         std::make_shared<FakeTypeNames>(std::initializer_list<std::string_view> {"Widget"}));
     EXPECT_EQ(Count(known, heimdall::GrammarKind::CastExpression), 1);
     // The cast holds its type and its operand.
-    for (std::size_t n = 0; n < known.Nodes().size(); ++n)
+    const auto nodes = TestNodes(known);
+    for (std::size_t n = 0; n < nodes.size(); ++n)
     {
-        if (known.Nodes()[n].kind == heimdall::GrammarKind::CastExpression)
+        if (nodes[n].kind == heimdall::GrammarKind::CastExpression)
         {
             const auto children = known.Children(n);
             ASSERT_EQ(children.size(), 2u);
-            EXPECT_EQ(known.Nodes()[children[0]].kind, heimdall::GrammarKind::TypeSpecifier);
-            EXPECT_EQ(known.Nodes()[children[1]].kind, heimdall::GrammarKind::IdentifierExpression);
+            EXPECT_EQ(nodes[children[0]].kind, heimdall::GrammarKind::TypeSpecifier);
+            EXPECT_EQ(nodes[children[1]].kind, heimdall::GrammarKind::IdentifierExpression);
         }
     }
 }
@@ -1726,7 +1753,7 @@ TEST(ParseTreeSpec, ConcurrentCompatibilityReadersSeeTheSameCompleteNodes)
     {
         readers.push_back(std::async(std::launch::async,[&]
             {
-                return tree.Nodes().size();
+                return TestNodes(tree).size();
             }));
     }
 
@@ -1758,7 +1785,7 @@ TEST(ParseTreeSpec, StorageAccountingIncludesTheMaterializedCompatibilityAdapter
     const auto tree = heimdall::ParseTree::Parse("int One() { return 1; } int Two;");
     const auto before = tree.StorageBytes();
 
-    const auto& nodes = tree.Nodes();
+    const auto& nodes = TestNodes(tree);
 
     EXPECT_EQ(tree.StorageBytes(), before + nodes.capacity() * sizeof(heimdall::GrammarNode));
 }
@@ -1768,7 +1795,7 @@ namespace
     std::vector<std::string> DeclaredNames(const heimdall::ParseTree& tree)
     {
         std::vector<std::string> names;
-        for (const auto& node : tree.Nodes())
+        for (const auto& node : TestNodes(tree))
         {
             if (node.kind == heimdall::GrammarKind::DeclaredName)
             {

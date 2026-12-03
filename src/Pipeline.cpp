@@ -287,24 +287,26 @@ namespace heimdall::cli
 			result.syntax_diagnostics = ToSyntaxDiagnostics(source, tree->Diagnostics());
 			if (options.command == Command::Parse)
 			{
-				result.nodes.reserve(tree->Nodes().size());
-				for (const auto& node : tree->Nodes())
+				const auto& soa = tree->NodesSoA();
+				result.nodes.reserve(soa.size());
+				for (std::size_t index = 0; index < soa.size(); ++index)
 				{
-					std::size_t offset = source.size();
-					std::size_t length = 0;
-					if (node.first_token < tree->Tokens().size() && node.token_count > 0)
+					const std::size_t firstToken = soa.FirstToken(index);
+					const std::size_t tokenCount = soa.TokenCount(index);
+					std::size_t offset           = source.size();
+					std::size_t length           = 0;
+					if (firstToken < tree->Tokens().size() && tokenCount > 0)
 					{
 						const std::size_t last_index =
-							std::min<std::size_t>(node.first_token + node.token_count,
-							tree->Tokens().size()) -
+							std::min<std::size_t>(firstToken + tokenCount, tree->Tokens().size()) -
 							1;
-						offset                 = tree->Tokens()[node.first_token].offset;
+						offset                 = tree->Tokens()[firstToken].offset;
 						const auto& last_token = tree->Tokens()[last_index];
 						length                 = last_token.offset + last_token.length - offset;
 					}
 
 					result.nodes.push_back(
-						{std::string(GrammarKindName(node.kind)), node.parent, offset, length});
+						{std::string(GrammarKindName(soa.Kind(index))), soa.Parent(index), offset, length});
 				}
 
 				return;

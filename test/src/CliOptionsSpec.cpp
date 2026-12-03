@@ -68,6 +68,25 @@ TEST(CliOptionsSpec, AlignmentDefaultsToLeftWithoutFlags)
     EXPECT_EQ(options.reference_alignment, heimdall::ReferenceAlignment::Left);
 }
 
+TEST(CliOptionsSpec, ParsesFormatCheckMode)
+{
+    heimdall::cli::Options options {};
+    EXPECT_TRUE(ParseArgs({"format", "--check", "a.cpp", "b.hpp"}, options));
+    EXPECT_EQ(options.command, heimdall::cli::Command::Format);
+    EXPECT_TRUE(options.checkFormat);
+    EXPECT_FALSE(options.write);
+    EXPECT_EQ(options.inputs.size(), 2u);
+}
+
+TEST(CliOptionsSpec, RejectsConflictingFormatModes)
+{
+    heimdall::cli::Options options {};
+    EXPECT_FALSE(ParseArgs({"format", "--check", "--write", "a.cpp"}, options));
+
+    heimdall::cli::Options lint {};
+    EXPECT_FALSE(ParseArgs({"lint", "--check", "a.cpp"}, lint));
+}
+
 TEST(CliOptionsSpec, FixUnsafeImpliesFix)
 {
     heimdall::cli::Options options {};

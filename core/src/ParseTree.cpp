@@ -293,7 +293,7 @@ namespace heimdall
 			m_token_kind_mask.capacity() +
 			sizeof(std::uint32_t) *
 			(m_identifier_tokens.capacity() + m_directive_tokens.capacity()) +
-			(m_decoration.capacity() + 7) / 8;
+			m_decoration.capacity();
 
 		for (const auto& diagnostic : m_diagnostics)
 		{
@@ -313,8 +313,6 @@ namespace heimdall
 				sizeof(decltype(mPreprocessing.local_macros)::value_type);
 		}
 
-		const std::lock_guard lock(*mNodesAoSMutex);
-		bytes += m_nodes_aos.capacity() * sizeof(GrammarNode);
 		return bytes;
 	}
 
@@ -447,26 +445,6 @@ namespace heimdall
 				m_directive_tokens.push_back(static_cast<std::uint32_t>(it - m_tokens.begin()));
 			}
 		}
-	}
-
-	void ParseTree::EnsureNodesAoS() const
-	{
-		const std::lock_guard lock(*mNodesAoSMutex);
-		if (!m_nodes_aos_dirty)
-		{
-			return;
-		}
-
-		const std::size_t n = m_nodes_soa.size();
-		m_nodes_aos.resize(n);
-		for (std::size_t i = 0; i < n; ++i)
-		{
-			m_nodes_aos[i] = {static_cast<GrammarKind>(m_nodes_soa.kind[i]),
-				m_nodes_soa.first_token[i], m_nodes_soa.token_count[i],
-				m_nodes_soa.parent[i], m_nodes_soa.subtree_end[i]};
-		}
-
-		m_nodes_aos_dirty = false;
 	}
 
 } // namespace heimdall

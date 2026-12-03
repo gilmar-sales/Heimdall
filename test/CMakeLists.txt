@@ -26,7 +26,6 @@ add_executable(Tests_run
   src/ModuleGraphSpec.cpp
   src/ProfilingSpec.cpp
   src/ArchitecturePolicySpec.cpp
-  src/SyntaxTreeSpec.cpp
   src/FormatterSpec.cpp
   src/LexerSpec.cpp
   src/ParseTreeSpec.cpp
@@ -87,22 +86,11 @@ add_executable(Tests_run
   src/IncrementalParseSpec.cpp
   src/FileDiscoverySpec.cpp
   src/CliOptionsSpec.cpp
-  ../../lsp/Document.cpp
-  ../../lsp/BackgroundBatch.cpp
-  ../../lsp/JsonRpc.cpp
-  ../../lsp/MacroProtocol.cpp
-  ../../lsp/SemanticTokens.cpp
-  ../../lsp/SymbolProtocol.cpp
-  ../../lsp/WorkspaceFiles.cpp
-  ../../lsp/WorkspaceSymbolIndex.cpp
-  ../../src/CliOptions.cpp
-  ../../src/FileDiscovery.cpp
-  ../../src/Init.cpp
 )
 
-target_include_directories(Tests_run PRIVATE ${PROJECT_SOURCE_DIR}/lsp ${PROJECT_SOURCE_DIR}/bench/src ${PROJECT_SOURCE_DIR}/src)
+target_include_directories(Tests_run PRIVATE ${PROJECT_SOURCE_DIR}/bench/src)
 
-target_link_libraries(Tests_run PRIVATE gtest gtest_main heimdall::index heimdall::refactor heimdall::config heimdall::profiling simdjson::simdjson)
+target_link_libraries(Tests_run PRIVATE gtest gtest_main heimdall::lsp heimdall::cli heimdall::index heimdall::refactor heimdall::config heimdall::profiling simdjson::simdjson)
 
 target_compile_definitions(Tests_run PRIVATE HEIMDALL_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_compile_definitions(Tests_run PRIVATE HEIMDALL_BUILD_DIR="${PROJECT_BINARY_DIR}")
@@ -178,6 +166,15 @@ add_test(
           "-DGOOD_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/semantic_unused.cpp"
           "-DBAD_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/parse_syntax_error.cpp"
           -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckParseCli.cmake"
+)
+
+add_test(
+  NAME CliFormatCheckMode
+  COMMAND ${CMAKE_COMMAND}
+          "-DHEIMDALL_EXECUTABLE=$<TARGET_FILE:heimdall>"
+          "-DFORMAT_CONFIG=${PROJECT_SOURCE_DIR}/.heimdall.json"
+          "-DTEST_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckFormatCli.cmake"
 )
 
 add_test(

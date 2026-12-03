@@ -53,6 +53,7 @@ namespace heimdall::lsp
 			std::uint64_t submitted   = 0;
 			std::uint64_t completed   = 0;
 			std::uint64_t failed      = 0;
+			std::uint64_t contained   = 0;
 			std::uint64_t cancelled   = 0;
 			std::uint64_t queueNs     = 0;
 			std::uint64_t executionNs = 0;
@@ -65,7 +66,7 @@ namespace heimdall::lsp
 			return mMetrics;
 		}
 
-		using Task = std::move_only_function<void() >;
+		using Task = std::move_only_function<void()>;
 
 		explicit ThreadPool(std::size_t threads)
 		: mBackgroundLimit(threads > 1 ? threads - 1 : 1)
@@ -286,6 +287,19 @@ namespace heimdall::lsp
 			mMetrics.executionNs += static_cast<std::uint64_t>(elapsed);
 		}
 
+		void RunContained(Task& task)
+		{
+			try
+			{
+				task();
+			}
+			catch (...)
+			{
+				const std::lock_guard lock(m_mu);
+				++mMetrics.contained;
+			}
+		}
+
 		struct SerialTask
 		{
 			std::uint64_t ticket = 0;
@@ -325,11 +339,7 @@ namespace heimdall::lsp
 			m_interactive.push_front(
 				[this, task = std::move(task)] mutable
 				{
-					try
-					{
-						task();
-					}
-					catch (...) {}
+					RunContained(task);
 
 					{
 						const std::lock_guard lock(m_mu);
@@ -363,11 +373,7 @@ namespace heimdall::lsp
 				next = std::move(lane->second.tasks.front());
 				lane->second.tasks.pop_front();
 			}
-			try
-			{
-				next.task();
-			}
-			catch (...) {}
+			RunContained(next.task);
 
 			{
 				const std::lock_guard lock(m_mu);
@@ -423,15 +429,8 @@ namespace heimdall::lsp
 					++m_active;
 					mBackgroundActive += background;
 				}
-				try
-				{
-					HEIMDALL_TRACE_THREAD("lsp-worker");
-					task();
-				}
-				catch (...)
-				{
-					// A failing handler must not take the whole server down.
-				}
+				HEIMDALL_TRACE_THREAD("lsp-worker");
+				RunContained(task);
 
 				{
 					const std::lock_guard<std::mutex> lock(m_mu);

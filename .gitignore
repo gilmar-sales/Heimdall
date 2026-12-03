@@ -26,3 +26,9 @@ site/
 *.vsix
 
 perf.data
+
+__pycache__/
+*.pyc
+build*/
+out/
+.cache/

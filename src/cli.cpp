@@ -36,10 +36,10 @@ int main(int argc, char**argv)
 	{
 		std::cerr
 		<< "usage: heimdall <lint|check|format|parse> [--jobs N] "
-			"[--json|--fix|--fix-unsafe|--write] [--std <c++20|c++23|c++26>] "
+			"[--json|--fix|--fix-unsafe|--write|--check] [--std <c++20|c++23|c++26>] "
 			"[--compile-commands <path>] [--config <path>] <files-or-directories-or-globs...>\n";
 		std::cerr << "       heimdall format [--pointer-alignment <left|right>] "
-			"[--reference-alignment <left|right>] [--write] <files...>\n";
+			"[--reference-alignment <left|right>] [--write|--check] <files...>\n";
 		std::cerr << "       heimdall init [directory] [--force]\n";
 		std::cerr
 		<< "       globs support '*', '**', '?' and '[...]': e.g. src/**/*.cpp, src/**.cpp\n";
@@ -154,9 +154,10 @@ int main(int argc, char**argv)
 		database_ptr = &database;
 	}
 
-	if (options.command == heimdall::cli::Command::Format && !options.write && files.size() != 1)
+	if (options.command == heimdall::cli::Command::Format && !options.write &&
+		!options.checkFormat && files.size() != 1)
 	{
-		std::cerr << "format without --write requires exactly one file\n";
+		std::cerr << "format without --write or --check requires exactly one file\n";
 		return kExitUsageError;
 	}
 

@@ -25,11 +25,17 @@ ctest --test-dir build --output-on-failure
 | `heimdall_core` | `core/` | STL-only engine: lexer, parser, rules, formatter, completion. **No exceptions, no RTTI, no third-party.** |
 | `heimdall_semantic` | `semantic/` | Compile DB, type oracle, semantic rules. simdjson PRIVATE. |
 | `heimdall_config` | `config/` | `.heimdall.json` rule config. simdjson PRIVATE. |
+| `heimdall_index` | `index/` | Cross-file symbol index (columnar shards, immutable snapshot). Links `heimdall_semantic`. |
+| `heimdall_analysis` | `analysis/` | Workspace/snapshot coordination and project-wide analysis. Links `heimdall_semantic`. |
+| `heimdall_refactor` | `refactor/` | Refactoring engine (rename etc.). Links `heimdall_analysis` and `heimdall_index`. |
+| `heimdall_profiling` | `profiling/` | Optional Perfetto backend for the core trace sink (stubs unless `HEIMDALL_PROFILING=ON`). Links `heimdall_core`. |
 | `heimdall` (exe) | `src/` | CLI entry point. |
 | `heimdall-lsp` (exe) | `lsp/` | LSP JSON-RPC stdio server. simdjson PRIVATE. |
 | `Tests_run` | `test/` | GoogleTest suite. |
 | `CoreBench` | `bench/` | Google Benchmark suite. |
 
+- Dependency direction: `core` <- `semantic` <- `index`/`analysis` <- `refactor` <- `heimdall`/`heimdall-lsp`; `config` and `profiling` sit beside `core` (they depend only on `core`). Never depend backwards.
+- Documentation lives in `docs/` (index: `docs/README.md`); long-form reports are in `docs/reports/` and research notes in `docs/research-notes/`. Only `README.md`, `AGENTS.md` and `LICENSE` stay at the repo root. Test fixtures live in `test/fixtures/`.
 - `vscode-extension/` is an independent npm/TypeScript project (VS Code extension + LSP client).
 - All CMake targets use **explicit source lists** (no GLOB) — new files require editing the relevant `CMakeLists.txt`.
 - PCH at `cmake/pch.hpp` is STL-only (no third-party, no Heimdall headers).
@@ -152,7 +158,7 @@ PenaltyIndentedWhitespace: 1
 ## Key conventions
 
 - **simdjson is always PRIVATE** — it must never appear in public headers or propagate through `target_link_libraries(... PUBLIC ...)`.
-- **ParseTree uses SoA** (`GrammarNodeSoA`) in hot paths. Use `tree.NodesSoA()` with column accessors (`soa.Kind(i)`, `soa.Parent(i)`, etc.). `Nodes()` (AoS) is a lazy compatibility layer for cold paths/tests only — see `DOD_MIGRATION_GUIDE.md`.
+- **ParseTree uses SoA** (`GrammarNodeSoA`) in hot paths. Use `tree.NodesSoA()` with column accessors (`soa.Kind(i)`, `soa.Parent(i)`, etc.). `Nodes()` (AoS) is a lazy compatibility layer for cold paths/tests only — see `docs/DOD_MIGRATION_GUIDE.md`.
 - **No `Nodes()` in hot loops** — it mutates `mutable` members and is not thread-safe.
 - **Formatter** only does brace-depth indentation; it does not reflow lines or normalize spacing.
   - Default brace style is **Allman**: `{` starts on its own line (`new Node {` → `new Node\n{`). `};` stays together on the last line.

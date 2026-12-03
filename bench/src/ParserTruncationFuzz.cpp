@@ -32,10 +32,11 @@ namespace
     std::size_t CountErrors(const heimdall::ParseTree& tree)
     {
         std::size_t errors = 0;
-        for (const auto& node : tree.Nodes())
+        const auto& soa = tree.NodesSoA();
+        for (std::size_t index = 0; index < soa.size(); ++index)
         {
-            if (node.kind == heimdall::GrammarKind::Error ||
-                node.kind == heimdall::GrammarKind::ErrorExpression)
+            if (soa.Kind(index) == heimdall::GrammarKind::Error ||
+                soa.Kind(index) == heimdall::GrammarKind::ErrorExpression)
             {
                 ++errors;
             }

@@ -262,7 +262,15 @@ namespace heimdall::cli
 
 				if (options.command == Command::Format)
 				{
-					if (options.write)
+					if (options.checkFormat)
+					{
+						if (result.changed)
+						{
+							std::cerr << result.path.string() << ": is not formatted\n";
+							failed = true;
+						}
+					}
+					else if (options.write)
 					{
 						if (result.changed && !WriteFile(result.path, result.output))
 						{

@@ -64,9 +64,10 @@ namespace
     std::size_t Count(const heimdall::ParseTree& tree, GrammarKind kind)
     {
         std::size_t count = 0;
-        for (const auto& node : tree.Nodes())
+        const auto& soa = tree.NodesSoA();
+        for (std::size_t i = 0; i < soa.size(); ++i)
         {
-            count += node.kind == kind;
+            count += soa.Kind(i) == kind;
         }
 
         return count;

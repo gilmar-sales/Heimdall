@@ -27,6 +27,7 @@ namespace heimdall::cli
 		std::size_t jobs               = 1;
 		bool json                      = false;
 		bool write                     = false;
+		bool checkFormat              = false;
 		bool fix                       = false;
 		bool fix_unsafe                = false;
 		bool semantic                  = false;

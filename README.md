@@ -540,7 +540,7 @@ git tag v0.4.0 && git push origin v0.4.0
 CMakeLists.txt          # root: options, ccache, FetchContent, add_subdirectory(core/semantic/src/lsp/test/bench)
 cmake/pch.hpp           # STL-only precompiled header (no third-party, no Heimdall headers)
 core/                   # heimdall_core: zero-dependency engine (STL only, no exceptions/RTTI)
-  include/Heimdall/     # core public headers (Arena, MappedBuffer, SyntaxTree, Formatter, CppStandard, Lexer, ...)
+  include/Heimdall/     # core public headers (Arena, MappedBuffer, ParseTree, Formatter, CppStandard, Lexer, ...)
   src/                  # one TU per stage + ParseTree.cpp entry; detail/ holds private bridges
 semantic/               # heimdall_semantic: compile DB + local oracle (simdjson PRIVATE)
   include/Heimdall/     # CompileDatabase.hpp, SemanticAnalyzer.hpp (STL + core only)

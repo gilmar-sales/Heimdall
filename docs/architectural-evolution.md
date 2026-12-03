@@ -1,6 +1,6 @@
 # Evolução arquitetural: implementação e limites
 
-Implementação incremental de **Heimdall — Plano de Evolução Arquitetural.md**.
+Implementação incremental de [architectural-evolution-plan.md](architectural-evolution-plan.md).
 O documento original continua sendo a proposta; esta página registra o que existe
 no código e o que ainda depende de migração, medições ou decisões futuras.
 
@@ -201,7 +201,7 @@ nova de RSS/alocações heap nem instrumentação de cancelamento nos passes leg
 ### Próximos passos para ABI/WASM
 
 A sequência acordada está detalhada nas seções 18.1 e 18.2 do
-[plano de evolução](../Heimdall%20%E2%80%94%20Plano%20de%20Evolu%C3%A7%C3%A3o%20Arquitetural.md):
+[plano de evolução](architectural-evolution-plan.md):
 
 1. Validar a API experimental com plugins sintáticos e semânticos reais na build.
 2. Medir execução, queries/crossings, P95/P99, memória, inicialização e cancelamento.

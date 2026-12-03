@@ -407,7 +407,6 @@ namespace heimdall
 				static_cast<std::uint32_t>(m_tree.Tokens().size()),
 				static_cast<std::uint32_t>(ParseTree::RootNode),
 				1);
-			m_tree.m_nodes_aos_dirty = true;
 			ParseScope(0, m_sig.size(), ParseTree::RootNode, false);
 		}
 
@@ -487,7 +486,6 @@ namespace heimdall
 				static_cast<std::uint32_t>(past - first),
 				static_cast<std::uint32_t>(parent),
 				index + 1);
-			m_tree.m_nodes_aos_dirty = true; // Invalidate AoS cache
 			return m_tree.m_nodes_soa.size() - 1;
 		}
 
@@ -529,7 +527,6 @@ namespace heimdall
 			? m_sig[end - 1] + 1
 			: m_tree.m_nodes_soa.first_token[node];
 			m_tree.m_nodes_soa.token_count[node] = past - m_tree.m_nodes_soa.first_token[node];
-			m_tree.m_nodes_aos_dirty             = true;
 		}
 
 		bool IsDirective(std::size_t sig) const
@@ -2557,7 +2554,6 @@ namespace heimdall
 						m_tree.m_nodes_soa.subtree_end.pop_back();
 					}
 
-					m_tree.m_nodes_aos_dirty = true;
 
 					spec_end = probe_end;
 					if (spec_end <= begin)
@@ -2724,7 +2720,6 @@ namespace heimdall
 					m_tree.m_nodes_soa.subtree_end.pop_back();
 				}
 
-				m_tree.m_nodes_aos_dirty = true;
 			}
 
 			auto part = body_start;
@@ -3468,7 +3463,6 @@ namespace heimdall
 					if (root != Invalid)
 					{
 						m_tree.m_nodes_soa.parent[root] = static_cast<std::uint32_t>(node);
-						m_tree.m_nodes_aos_dirty        = true;
 					}
 
 					if (op == "(")
@@ -3515,7 +3509,6 @@ namespace heimdall
 						const auto close                = m_match[memberBegin];
 						const auto node                 = Add(GrammarKind::MemberExpression, begin, close + 1, parent);
 						m_tree.m_nodes_soa.parent[root] = static_cast<std::uint32_t>(node);
-						m_tree.m_nodes_aos_dirty        = true;
 						const auto splice               = Add(GrammarKind::SpliceExpression, memberBegin, close + 1, node);
 						ParseExpression(memberBegin + kTwo, close - 1, splice);
 						pos  = close + 1;
@@ -3533,7 +3526,6 @@ namespace heimdall
 					if (root != Invalid)
 					{
 						m_tree.m_nodes_soa.parent[root] = static_cast<std::uint32_t>(node);
-						m_tree.m_nodes_aos_dirty        = true;
 					}
 
 					Add(GrammarKind::IdentifierExpression, memberBegin, memberEnd, node);
@@ -3580,7 +3572,6 @@ namespace heimdall
 						const auto node =
 							Add(GrammarKind::TemplateIdExpression, begin, close + 1, parent);
 						m_tree.m_nodes_soa.parent[root] = static_cast<std::uint32_t>(node);
-						m_tree.m_nodes_aos_dirty        = true;
 						auto arg                        = pos + 1;
 						while (arg < close)
 						{
@@ -3696,7 +3687,6 @@ namespace heimdall
 					if (root != Invalid)
 					{
 						m_tree.m_nodes_soa.parent[root] = static_cast<std::uint32_t>(node);
-						m_tree.m_nodes_aos_dirty        = true;
 					}
 
 					++pos;
@@ -3710,7 +3700,6 @@ namespace heimdall
 					if (root != Invalid)
 					{
 						m_tree.m_nodes_soa.parent[root] = static_cast<std::uint32_t>(node);
-						m_tree.m_nodes_aos_dirty        = true;
 					}
 
 					++pos;
@@ -3783,7 +3772,6 @@ namespace heimdall
 				if (root != Invalid)
 				{
 					m_tree.m_nodes_soa.parent[root] = static_cast<std::uint32_t>(node);
-					m_tree.m_nodes_aos_dirty        = true;
 				}
 
 				++pos;
@@ -3966,7 +3954,6 @@ namespace heimdall
 				const auto past =
 					pos > start ? m_sig[pos - 1] + 1 : m_tree.m_nodes_soa.first_token[node];
 				m_tree.m_nodes_soa.token_count[node] = past - m_tree.m_nodes_soa.first_token[node];
-				m_tree.m_nodes_aos_dirty             = true;
 				return;
 			}
 
@@ -4014,7 +4001,6 @@ namespace heimdall
 				const auto past =
 					pos > start ? m_sig[pos - 1] + 1 : m_tree.m_nodes_soa.first_token[node];
 				m_tree.m_nodes_soa.token_count[node] = past - m_tree.m_nodes_soa.first_token[node];
-				m_tree.m_nodes_aos_dirty             = true;
 				return;
 			}
 
@@ -4161,7 +4147,6 @@ namespace heimdall
 				const auto past =
 					pos > start ? m_sig[pos - 1] + 1 : m_tree.m_nodes_soa.first_token[node];
 				m_tree.m_nodes_soa.token_count[node] = past - m_tree.m_nodes_soa.first_token[node];
-				m_tree.m_nodes_aos_dirty             = true;
 				PopBlock();
 				return;
 			}
@@ -4390,7 +4375,6 @@ namespace heimdall
 			const auto past = pos > start && pos - 1 < m_sig.size() ? m_sig[pos - 1] + 1
 			: record.first_token[node];
 			record.token_count[node] = past - record.first_token[node];
-			m_tree.m_nodes_aos_dirty = true;
 			return node;
 		}
 
@@ -4521,17 +4505,19 @@ namespace heimdall
 			return hash ^(hash >> 32);
 		}
 
-		NameSlot* FindSlot(std::string_view name, std::uint64_t hash)
+		template <typename Slots>
+		static auto* FindSlotIn(Slots& slots, std::string_view name, std::uint64_t hash)
 		{
-			if (m_slots.empty())
+			using SlotPtr = decltype(slots.data());
+			if (slots.empty())
 			{
-				return nullptr;
+				return static_cast<SlotPtr>(nullptr);
 			}
 
-			const std::size_t mask = m_slots.size() - 1;
+			const std::size_t mask = slots.size() - 1;
 			for (std::size_t i = hash & mask;; i = (i + 1) & mask)
 			{
-				NameSlot& slot = m_slots[i];
+				auto& slot = slots[i];
 				if (slot.flags == 0)
 				{
 					return &slot; // empty: where it would go
@@ -4542,6 +4528,16 @@ namespace heimdall
 					return &slot;
 				}
 			}
+		}
+
+		NameSlot* FindSlot(std::string_view name, std::uint64_t hash)
+		{
+			return FindSlotIn(m_slots, name, hash);
+		}
+
+		const NameSlot* FindSlot(std::string_view name, std::uint64_t hash) const
+		{
+			return FindSlotIn(m_slots, name, hash);
 		}
 
 		void Declare(std::string_view name, std::uint8_t flags)
@@ -4609,8 +4605,7 @@ namespace heimdall
 
 			if (!m_slots.empty())
 			{
-				const NameSlot* slot =
-					const_cast<GrammarParser*>(this)->FindSlot(name, HashName(name));
+				const NameSlot* slot = FindSlot(name, HashName(name));
 				if (slot->flags != 0)
 				{
 					return slot->flags;
@@ -5231,7 +5226,6 @@ namespace heimdall
 				nodes.subtree_end[target] = subtree_end;
 			}
 
-			m_tree.m_nodes_aos_dirty = true;
 			// The copied nodes declare what a fresh parse of them would have declared.
 			RegisterNodes(node_base, m_tree.m_nodes_soa.size());
 			m_registered_upto = m_tree.m_nodes_soa.size();
