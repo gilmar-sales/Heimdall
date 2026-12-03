@@ -1407,7 +1407,7 @@ namespace heimdall
 		// global) honoring the point of declaration; qualified lookup (`ns::name`)
 		// resolves the qualifier to a scope node and lists its direct members.
 
-		constexpr std::size_t NoIndex = static_cast<std::size_t>(-1);
+		constexpr auto NoIndex = static_cast<std::size_t>(-1);
 
 		bool IsScopeKind(GrammarKind kind)
 		{
