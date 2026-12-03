@@ -139,6 +139,8 @@ namespace heimdall::cli
 			return "ErrorExpression";
 		case GrammarKind::Error:
 			return "Error";
+		case GrammarKind::AccessSpecifier:
+			return "AccessSpecifier";
 		case GrammarKind::LanguageLinkageSpec:
 			return "LanguageLinkageSpec";
 		case GrammarKind::CastExpression:
@@ -149,6 +151,8 @@ namespace heimdall::cli
 			return "SpliceExpression";
 		case GrammarKind::ConstevalBlock:
 			return "ConstevalBlock";
+		case GrammarKind::DecltypeSpecifier:
+			return "DecltypeSpecifier";
 		case GrammarKind::MacroInvocation:
 			return "MacroInvocation";
 		}
@@ -262,7 +266,8 @@ namespace heimdall::cli
 		{
 			HEIMDALL_TRACE_SCOPE(Cli, "MappedBuffer::Open");
 			return heimdall::MappedBuffer::Open(path.string());
-		}();
+		}
+		();
 		if (!buffer)
 		{
 			result.error = buffer.error();
@@ -277,7 +282,7 @@ namespace heimdall::cli
 		if (options.command == Command::Parse || options.command == Command::Lint ||
 			options.command == Command::Check)
 		{
-			parser_options            = ParserOptionsForFile(path, options, database, source);
+			parser_options = ParserOptionsForFile(path, options, database, source);
 			{
 				HEIMDALL_TRACE_SCOPE(Parse, "ParseTree::Parse");
 				tree = heimdall::ParseTree::Parse(source, parser_options);

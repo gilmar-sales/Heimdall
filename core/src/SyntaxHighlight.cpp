@@ -121,7 +121,7 @@ namespace heimdall
 			Highlighter(const ParseTree& tree, const HighlightContext* context) :
 			mSource(tree.Source()), mTokens(tree.Tokens()), mContext(context) {}
 
-			std::vector<HighlightSpan> Run(const ParseTree& tree)
+			[[nodiscard]] std::vector<HighlightSpan> Run(const ParseTree& tree)
 			{
 				mSpans.reserve(mTokens.size() / kTokensPerSpan);
 				CollectDeclarations(SymbolOutline::Extract(tree));

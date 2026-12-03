@@ -66,7 +66,7 @@ namespace heimdall::lsp
 			return mMetrics;
 		}
 
-		using Task = std::move_only_function<void()>;
+		using Task = std::move_only_function<void() >;
 
 		explicit ThreadPool(std::size_t threads)
 		: mBackgroundLimit(threads > 1 ? threads - 1 : 1)
@@ -156,41 +156,41 @@ namespace heimdall::lsp
 				std::optional<std::stop_callback<std::function<void() >>> callback;
 			};
 
-			auto pending       = std::make_shared<Pending>();
-			pending->task      = std::move(task);
-			pending->cancelled = std::move(cancelled);
-			pending->callback.emplace(stop,
-				[weak = std::weak_ptr(pending)]
+			auto pendingState       = std::make_shared<Pending>();
+			pendingState->task      = std::move(task);
+			pendingState->cancelled = std::move(cancelled);
+			pendingState->callback.emplace(stop,
+				[weak = std::weak_ptr(pendingState)]
 				{
-					if (auto pending = weak.lock())
+					if (auto pendingLocked = weak.lock())
 					{
-						Task cancelled;
+						Task cancelledTask;
 						{
-							const std::lock_guard lock(pending->mutex);
-							if (pending->task)
+							const std::lock_guard lock(pendingLocked->mutex);
+							if (pendingLocked->task)
 							{
-								pending->task = {};
-								cancelled     = std::move(pending->cancelled);
+								pendingLocked->task = {};
+								cancelledTask       = std::move(pendingLocked->cancelled);
 							}
 						}
-						if (cancelled)
+						if (cancelledTask)
 						{
-							cancelled();
+							cancelledTask();
 						}
 					}
 				});
 			Submit(
-				[this, pending]
+				[this, pendingState]
 				{
-					Task task;
+					Task taskToRun;
 					{
-						const std::lock_guard lock(pending->mutex);
-						task               = std::move(pending->task);
-						pending->cancelled = {};
+						const std::lock_guard lock(pendingState->mutex);
+						taskToRun               = std::move(pendingState->task);
+						pendingState->cancelled = {};
 					}
-					if (task)
+					if (taskToRun)
 					{
-						task();
+						taskToRun();
 					}
 					else
 					{

@@ -179,7 +179,11 @@ namespace heimdall::lsp
 			std::size_t i     = paren;
 			for (; i < text.size() && i - word.begin < kMaxInvocationChars; ++i)
 			{
-				level += text[i] == '(' ? 1 : 0;
+				if (text[i] == '(')
+				{
+					++level;
+				}
+
 				if (text[i] == ')' && --level == 0)
 				{
 					break;

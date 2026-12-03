@@ -66,7 +66,7 @@ namespace heimdall
 				m_pure.assign(m_symbols.Size(), 0);
 				m_first_member.assign(m_symbols.Size(), kNone);
 				m_next_member.assign(m_symbols.Size(), kNone);
-				for (SymbolId symbol = m_symbols.Size(); symbol-- > 0;)
+				for (SymbolId symbol = static_cast<SymbolId>(m_symbols.Size()); symbol-- > 0;)
 				{
 					const auto scope = m_symbols.scope[symbol];
 					if (m_scopes.kind[scope] != ScopeKind::Class || m_scopes.owner[scope] == kNone)

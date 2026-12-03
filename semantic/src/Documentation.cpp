@@ -628,7 +628,11 @@ namespace heimdall
 					position.line,
 					position.column,
 					false,
-					TextEdit {}
+					TextEdit {},
+					true, {},
+					false,
+					0,
+					0, {}
 				};
 			}
 

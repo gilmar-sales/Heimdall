@@ -868,7 +868,8 @@ namespace heimdall
 			for (std::size_t depth = 1; depth <= outerFirst.size(); ++depth)
 			{
 				visibleNamespaces.insert(JoinNamespace(std::vector<std::string_view>(
-					outerFirst.begin(), outerFirst.begin() + depth)));
+					outerFirst.begin(), outerFirst.begin() +
+					static_cast<std::vector<std::string_view>::difference_type>(depth))));
 			}
 
 			const auto callOffset = view.Offset(begin);
@@ -876,13 +877,13 @@ namespace heimdall
 			{
 				if (callOffset >= directive.active_begin && callOffset < directive.active_end)
 				{
-					std::vector<std::string_view> target;
+					std::vector<std::string_view> targetNamespaceParts;
 					for (const auto& part : directive.target)
 					{
-						target.push_back(part);
+						targetNamespaceParts.push_back(part);
 					}
 
-					visibleNamespaces.insert(JoinNamespace(target));
+					visibleNamespaces.insert(JoinNamespace(targetNamespaceParts));
 				}
 			}
 
@@ -926,7 +927,8 @@ namespace heimdall
 					RuleId::CallArgumentCount, Severity::Error, "cpp/call-argument-count",
 					"no matching argument count for '" + std::string(view.Text(begin)) +
 					"': expected " + expected + ", received " + std::to_string(supplied),
-					offset, view.End(begin) - offset, position.line, position.column, false, {}
+					offset, view.End(begin) - offset, position.line, position.column, false, {}, true, {}, false, 0, 0,
+					{}
 			});
 		}
 
@@ -1177,7 +1179,7 @@ namespace heimdall
 					types.Spell(types.NodeType(argument)) + "' cannot implicitly convert to '" +
 					(expectedSpelling.empty() ? types.Spell(expected) : expectedSpelling) + "'",
 					offset, view.End(argumentEnd - 1) - offset,
-					position.line, position.column, false, {}
+					position.line, position.column, false, {}, true, {}, false, 0, 0, {}
 			});
 		}
 
@@ -1305,7 +1307,8 @@ namespace heimdall
 				const auto position = lines.Lookup(token.offset);
 				diagnostics.push_back({RuleId::CallArgumentType, Severity::Error,
 						"cpp/call-argument-type", "cannot bind '" + actual + "' to '" + parameter + "&'",
-						token.offset, token.length, position.line, position.column, false, {}});
+						token.offset, token.length, position.line, position.column, false, {}, true, {},
+						false, 0, 0, {}});
 			}
 		}
 

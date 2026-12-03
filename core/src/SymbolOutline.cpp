@@ -35,7 +35,7 @@ namespace heimdall
 			explicit Extractor(const ParseTree& tree) :
 			mTree(tree), mNodes(tree.NodesSoA()), mTokens(tree.Tokens()) {}
 
-			std::vector<OutlineSymbol> Run()
+			[[nodiscard]] std::vector<OutlineSymbol> Run()
 			{
 				struct Frame
 				{
@@ -926,7 +926,11 @@ namespace heimdall
 						continue;
 					}
 
-					depth += Is(token, "(") ? 1 : 0;
+					if (Is(token, "("))
+					{
+						++depth;
+					}
+
 					if (Is(token, ")") && --depth == 0)
 					{
 						close = token;

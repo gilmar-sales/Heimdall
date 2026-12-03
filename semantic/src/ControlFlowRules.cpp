@@ -112,7 +112,8 @@ namespace heimdall
 
 				const auto position = mLines.Lookup(offset);
 				mDiagnostics.push_back(Diagnostic {rule, severity, code, std::move(message),
-						offset, length, position.line, position.column, false, {}});
+						offset, length, position.line, position.column, false, {}, true, {}, false, 0,
+						0, {}});
 			}
 
 			std::vector<Diagnostic> Take()

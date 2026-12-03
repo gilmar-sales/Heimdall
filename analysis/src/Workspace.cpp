@@ -1543,23 +1543,23 @@ namespace heimdall
 				// A single edit hull is conservative for arbitrary whole-buffer
 				// updates. The grammar already knows which top-level items it
 				// can reuse safely (including changes in known type names).
-				const auto& before = *old->Source();
-				const auto& after  = *source;
-				std::size_t prefix = 0;
-				while (prefix < before.size() && prefix < after.size() &&
-					before[prefix] == after[prefix])
+				const auto& originalSource = *old->Source();
+				const auto& after          = *source;
+				std::size_t prefix         = 0;
+				while (prefix < originalSource.size() && prefix < after.size() &&
+					originalSource[prefix] == after[prefix])
 				{
 					++prefix;
 				}
 
 				std::size_t suffix = 0;
-				while (suffix < before.size() - prefix && suffix < after.size() - prefix &&
-					before[before.size() - suffix - 1] == after[after.size() - suffix - 1])
+				while (suffix < originalSource.size() - prefix && suffix < after.size() - prefix &&
+					originalSource[originalSource.size() - suffix - 1] == after[after.size() - suffix - 1])
 				{
 					++suffix;
 				}
 
-				replacement->syntax->edit = {prefix, before.size() - prefix - suffix,
+				replacement->syntax->edit = {prefix, originalSource.size() - prefix - suffix,
 					after.size() - prefix - suffix};
 			}
 

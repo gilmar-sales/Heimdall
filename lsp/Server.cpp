@@ -7,6 +7,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
+#include <optional>
 #include <set>
 #include <shared_mutex>
 #include <stop_token>
@@ -977,33 +979,33 @@ namespace heimdall::lsp
 				else if (method == "textDocument/formatting")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							FormatDocument(request, id);
+							FormatDocument(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/rangeFormatting")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							RangeFormatDocument(request, id);
+							RangeFormatDocument(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/codeAction")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							CodeActions(request, id);
+							CodeActions(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/completion")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							CompleteDocument(request, id);
+							CompleteDocument(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/references" ||
@@ -1013,57 +1015,57 @@ namespace heimdall::lsp
 					: method == "textDocument/prepareRename" ? 1
 					: 2;
 					Dispatch(body, request, id_json,
-						[this, mode](simdjson::dom::element request, std::string_view id)
+						[this, mode](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							RenameDocument(request, id, mode);
+							RenameDocument(requestElement, requestId, mode);
 						});
 				}
 				else if (method == "textDocument/documentLink")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							DocumentLinks(request, id);
+							DocumentLinks(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/definition")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							GotoDocument(request, id, false);
+							GotoDocument(requestElement, requestId, false);
 						});
 				}
 				else if (method == "textDocument/implementation")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							GotoDocument(request, id, true);
+							GotoDocument(requestElement, requestId, true);
 						});
 				}
 				else if (method == "textDocument/signatureHelp")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							SignatureHelpDocument(request, id);
+							SignatureHelpDocument(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/hover")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							HoverDocument(request, id);
+							HoverDocument(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/inlayHint")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							InlayHints(request, id);
+							InlayHints(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/semanticTokens/full" ||
@@ -1071,49 +1073,49 @@ namespace heimdall::lsp
 				{
 					const bool ranged = method == "textDocument/semanticTokens/range";
 					Dispatch(body, request, id_json,
-						[this, ranged](simdjson::dom::element request, std::string_view id)
+						[this, ranged](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							SemanticTokensRequest(request, id, ranged);
+							SemanticTokensRequest(requestElement, requestId, ranged);
 						});
 				}
 				else if (method == "textDocument/documentSymbol")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							DocumentSymbols(request, id);
+							DocumentSymbols(requestElement, requestId);
 						});
 				}
 				else if (method == "textDocument/prepareTypeHierarchy")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							TypeHierarchyRequest(request, id, TypeHierarchyMode::Prepare);
+							TypeHierarchyRequest(requestElement, requestId, TypeHierarchyMode::Prepare);
 						});
 				}
 				else if (method == "typeHierarchy/supertypes")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							TypeHierarchyRequest(request, id, TypeHierarchyMode::Supertypes);
+							TypeHierarchyRequest(requestElement, requestId, TypeHierarchyMode::Supertypes);
 						});
 				}
 				else if (method == "typeHierarchy/subtypes")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							TypeHierarchyRequest(request, id, TypeHierarchyMode::Subtypes);
+							TypeHierarchyRequest(requestElement, requestId, TypeHierarchyMode::Subtypes);
 						});
 				}
 				else if (method == "workspace/symbol")
 				{
 					Dispatch(body, request, id_json,
-						[this](simdjson::dom::element request, std::string_view id)
+						[this](simdjson::dom::element requestElement, std::string_view requestId)
 						{
-							WorkspaceSymbols(request, id);
+							WorkspaceSymbols(requestElement, requestId);
 						});
 				}
 				else if (method == "workspace/didChangeWatchedFiles")
@@ -1192,29 +1194,29 @@ namespace heimdall::lsp
 			[this, body = std::string(body)]
 			{
 				simdjson::dom::parser parser;
-				simdjson::dom::element request;
-				if (parser.parse(body).get(request))
+				simdjson::dom::element parsedRequest;
+				if (parser.parse(body).get(parsedRequest))
 				{
 					return;
 				}
 
 				std::string_view method;
-				if (request["method"].get_string().get(method))
+				if (parsedRequest["method"].get_string().get(method))
 				{
 					return;
 				}
 
 				if (method == "textDocument/didOpen")
 				{
-					OpenDocument(request);
+					OpenDocument(parsedRequest);
 				}
 				else if (method == "textDocument/didChange")
 				{
-					ChangeDocument(request);
+					ChangeDocument(parsedRequest);
 				}
 				else if (method == "textDocument/didClose")
 				{
-					CloseDocument(request);
+					CloseDocument(parsedRequest);
 				}
 			});
 	}
@@ -3101,13 +3103,14 @@ namespace heimdall::lsp
 				auto lines           = document->lines;
 				if (occurrence.file >= 0)
 				{
-					if (!headers.index || static_cast<std::size_t>(occurrence.file) >= headers.index->Files().size())
+					const auto fileIndex = static_cast<std::size_t>(occurrence.file);
+					if (!headers.index || fileIndex >= headers.index->Files().size())
 					{
 						continue;
 					}
 
-					otherUri          = UriFromPath(headers.index->Files()[occurrence.file]);
-					const auto source = headers.index->Source(occurrence.file);
+					otherUri          = UriFromPath(headers.index->Files()[fileIndex]);
+					const auto source = headers.index->Source(fileIndex);
 					if (!source)
 					{
 						continue;
@@ -5324,8 +5327,29 @@ namespace heimdall::lsp
 		const auto& nodes              = tree->NodesSoA();
 		const auto& semantic           = context.Semantic();
 		const auto& semantic_symbols   = context.Symbols();
-		const HeaderView typeHeaders   = AwaitHeaderScopes(uri_string, text, command);
-		const auto* typeIndex          = typeHeaders.index ? &typeHeaders.index->Scopes() : nullptr;
+		const auto tokenIndexFor = [&tokens](std::size_t index)
+		->std::optional<std::uint32_t>
+		{
+			if (index >= tokens.size() ||
+				index > std::numeric_limits<std::uint32_t>::max())
+			{
+				return std::nullopt;
+			}
+
+			return static_cast<std::uint32_t>(index);
+		};
+		const auto nodeIndexFor = [&nodes](std::size_t index)
+		->std::optional<std::uint32_t>
+		{
+			if (index >= nodes.size() || index > std::numeric_limits<std::uint32_t>::max())
+			{
+				return std::nullopt;
+			}
+
+			return static_cast<std::uint32_t>(index);
+		};
+		const HeaderView typeHeaders = AwaitHeaderScopes(uri_string, text, command);
+		const auto* typeIndex        = typeHeaders.index ? &typeHeaders.index->Scopes() : nullptr;
 		const auto next_significant = [&](std::size_t token, std::size_t limit)
 		{
 			while (token < limit && (tokens[token].kind == heimdall::TokenKind::Whitespace ||
@@ -5337,9 +5361,9 @@ namespace heimdall::lsp
 
 			return token;
 		};
-		const auto spell_type = [&](std::uint32_t type_begin, std::size_t limit)
+		const auto spell_type = [&](std::size_t type_begin, std::size_t limit)
 		{
-			if (type_begin >= tokens.size())
+			if (type_begin >= limit || type_begin >= tokens.size())
 			{
 				return std::string {};
 			}
@@ -5415,6 +5439,12 @@ namespace heimdall::lsp
 				return std::string {};
 			}
 
+			const auto initializerIndex = tokenIndexFor(initializer);
+			if (!initializerIndex)
+			{
+				return std::string {};
+			}
+
 			if (tokens[initializer].tok == heimdall::Tok::KwNew)
 			{
 				const auto allocatedType = next_significant(initializer + 1, declaration_end);
@@ -5431,7 +5461,7 @@ namespace heimdall::lsp
 			const auto name     = semantic.Names().Find(spelling);
 			const auto candidate = name == heimdall::kNone
 			? heimdall::kNone
-			: semantic.Lookup(semantic.ScopeOfNode(declaration), name, initializer);
+			: semantic.Lookup(semantic.ScopeOfNode(declaration), name, *initializerIndex);
 			if (candidate != heimdall::kNone &&
 				semantic_symbols.kind[candidate] == heimdall::SymbolKind::Class)
 			{
@@ -5467,21 +5497,24 @@ namespace heimdall::lsp
 
 			if (qualified_type != initializer)
 			{
-				const auto qualified_symbol = semantic.ResolveToken(
-					static_cast<std::uint32_t>(qualified_type));
-				if (qualified_symbol != heimdall::kNone &&
-					semantic_symbols.kind[qualified_symbol] == heimdall::SymbolKind::Class)
+				if (const auto qualifiedTypeIndex = tokenIndexFor(qualified_type))
 				{
-					return std::string(semantic.Names().Text(semantic_symbols.name[qualified_symbol]));
-				}
-
-				if (qualified_symbol != heimdall::kNone &&
-					semantic_symbols.kind[qualified_symbol] == heimdall::SymbolKind::TypeAlias)
-				{
-					const auto alias_type = context.Types().SymbolType(qualified_symbol);
-					if (context.Types().Types().IsKnown(alias_type))
+					const auto qualified_symbol = semantic.ResolveToken(*qualifiedTypeIndex);
+					if (qualified_symbol != heimdall::kNone &&
+						semantic_symbols.kind[qualified_symbol] == heimdall::SymbolKind::Class)
 					{
-						return context.Types().Spell(alias_type);
+						return std::string(
+							semantic.Names().Text(semantic_symbols.name[qualified_symbol]));
+					}
+
+					if (qualified_symbol != heimdall::kNone &&
+						semantic_symbols.kind[qualified_symbol] == heimdall::SymbolKind::TypeAlias)
+					{
+						const auto alias_type = context.Types().SymbolType(qualified_symbol);
+						if (context.Types().Types().IsKnown(alias_type))
+						{
+							return context.Types().Spell(alias_type);
+						}
 					}
 				}
 			}
@@ -5512,12 +5545,11 @@ namespace heimdall::lsp
 				}
 			}
 
-			auto sourceSymbol = semantic.ResolveToken(static_cast<std::uint32_t>(initializer));
+			auto sourceSymbol = semantic.ResolveToken(*initializerIndex);
 			if (sourceSymbol == heimdall::kNone && name != heimdall::kNone)
 			{
-				sourceSymbol = semantic.Lookup(
-					semantic.ScopeOfNode(declaration), name,
-					static_cast<std::uint32_t>(initializer));
+				sourceSymbol =
+					semantic.Lookup(semantic.ScopeOfNode(declaration), name, *initializerIndex);
 			}
 
 			if (sourceSymbol != heimdall::kNone &&
@@ -5617,11 +5649,10 @@ namespace heimdall::lsp
 				}
 			}
 
-			auto function = semantic.ResolveToken(static_cast<std::uint32_t>(initializer));
+			auto function = semantic.ResolveToken(*initializerIndex);
 			if (function == heimdall::kNone && name != heimdall::kNone)
 			{
-				function = semantic.Lookup(
-					semantic.ScopeOfNode(declaration), name, static_cast<std::uint32_t>(initializer));
+				function = semantic.Lookup(semantic.ScopeOfNode(declaration), name, *initializerIndex);
 			}
 
 			if (function == heimdall::kNone ||
@@ -5729,15 +5760,18 @@ namespace heimdall::lsp
 				const auto initializer = next_significant(token + 1, declaration_end);
 				if (initializer < declaration_end)
 				{
-					const auto source = semantic.ResolveToken(static_cast<std::uint32_t>(initializer));
-					if (source != heimdall::kNone &&
-						(semantic_symbols.kind[source] == heimdall::SymbolKind::Variable ||
-						semantic_symbols.kind[source] == heimdall::SymbolKind::Function))
+					if (const auto initializerIndex = tokenIndexFor(initializer))
 					{
-						const auto source_type = context.Types().SymbolType(source);
-						if (context.Types().Types().IsKnown(source_type))
+						const auto source = semantic.ResolveToken(*initializerIndex);
+						if (source != heimdall::kNone &&
+							(semantic_symbols.kind[source] == heimdall::SymbolKind::Variable ||
+							semantic_symbols.kind[source] == heimdall::SymbolKind::Function))
 						{
-							type = source_type;
+							const auto source_type = context.Types().SymbolType(source);
+							if (context.Types().Types().IsKnown(source_type))
+							{
+								type = source_type;
+							}
 						}
 					}
 				}
@@ -5831,15 +5865,22 @@ namespace heimdall::lsp
 				}
 
 				const auto begin = nodes.FirstToken(candidate);
-				const auto end   = std::min<std::size_t>(begin + nodes.TokenCount(candidate), tokens.size());
-				if (begin <= lambdaFirst && end >= lambdaLast && end - begin < smallest)
+				const auto nodeEnd =
+					std::min<std::size_t>(begin + nodes.TokenCount(candidate), tokens.size());
+				if (begin <= lambdaFirst && nodeEnd >= lambdaLast && nodeEnd - begin < smallest)
 				{
 					call     = candidate;
-					smallest = end - begin;
+					smallest = nodeEnd - begin;
 				}
 			}
 
 			if (call == nodes.size())
+			{
+				return std::string {};
+			}
+
+			const auto callIndex = nodeIndexFor(call);
+			if (!callIndex)
 			{
 				return std::string {};
 			}
@@ -5889,14 +5930,20 @@ namespace heimdall::lsp
 				return std::string {};
 			}
 
-			auto sourceSymbol = semantic.ResolveToken(static_cast<std::uint32_t>(argument));
+			const auto argumentIndex = tokenIndexFor(argument);
+			if (!argumentIndex)
+			{
+				return std::string {};
+			}
+
+			auto sourceSymbol = semantic.ResolveToken(*argumentIndex);
 			if (sourceSymbol == heimdall::kNone)
 			{
 				const auto name = semantic.Names().Find(tree->Text(tokens[argument]));
 				if (name != heimdall::kNone)
 				{
-					sourceSymbol = semantic.Lookup(semantic.ScopeOfNode(call), name,
-						static_cast<std::uint32_t>(argument));
+					sourceSymbol =
+						semantic.Lookup(semantic.ScopeOfNode(*callIndex), name, *argumentIndex);
 				}
 			}
 
@@ -6911,10 +6958,10 @@ namespace heimdall::lsp
 			std::shared_ptr<const std::string> content = std::move(indexed_source);
 			if (!content)
 			{
-				const auto id = analysis.Snapshot().Find(path);
-				if (id != heimdall::InvalidDocument)
+				const auto snapshotId = analysis.Snapshot().Find(path);
+				if (snapshotId != heimdall::InvalidDocument)
 				{
-					content = analysis.Snapshot().Source(id);
+					content = analysis.Snapshot().Source(snapshotId);
 				}
 			}
 
@@ -7034,14 +7081,14 @@ namespace heimdall::lsp
 				}
 
 				const std::shared_lock<std::shared_mutex> lock(m_docs_mu);
-				for (const auto& [open_uri, document] : m_documents)
+				for (const auto& documentEntry : m_documents)
 				{
 					if (candidates.size() >= kMaxGotoCandidates || RequestCancelled())
 					{
 						break;
 					}
 
-					const std::filesystem::path open_path = PathFromUri(open_uri);
+					const std::filesystem::path open_path = PathFromUri(documentEntry.first);
 					if (IsSourceExtension(open_path))
 					{
 						push(open_path);
@@ -8245,7 +8292,8 @@ namespace heimdall::lsp
 					progress.Update(slot, std::string(stage) + ": " + relative);
 				});
 			progress.Update(slot, {});
-			const std::size_t finished = done.fetch_add(1, std::memory_order_relaxed) + 1;
+			[[maybe_unused]] const std::size_t finished =
+				done.fetch_add(1, std::memory_order_relaxed) + 1;
 			HEIMDALL_TRACE_COUNTER(Index, "indexed files", static_cast<std::int64_t>(finished));
 			if (i < projectFiles && projectDone.fetch_add(1, std::memory_order_relaxed) + 1 == projectFiles &&
 				!stop.stop_requested() && mWorkspaceSymbols.load(std::memory_order_relaxed))

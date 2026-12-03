@@ -466,8 +466,8 @@ namespace heimdall
 					std::size_t depth = 1;
 					while (++i < end && depth != 0)
 					{
-						depth += tokens[i].tok == Tok::LBrace ? 1 : 0;
-						depth -= tokens[i].tok == Tok::RBrace ? 1 : 0;
+						depth += static_cast<std::size_t>(tokens[i].tok == Tok::LBrace);
+						depth -= static_cast<std::size_t>(tokens[i].tok == Tok::RBrace);
 					}
 
 					continue;
@@ -625,7 +625,7 @@ namespace heimdall
 			diagnostics.push_back(Diagnostic {
 					RuleId::InaccessibleMember, Severity::Error, "cpp/access-control", message,
 					offset, tree.Tokens()[memberToken].length, position.line, position.column,
-					false, {}
+					false, {}, true, {}, false, 0, 0, {}
 			});
 		}
 
@@ -691,8 +691,14 @@ namespace heimdall
 			}
 
 			const auto candidateName = model.Names().Find(tree.Text(tokens[initializer]));
+			if (initializer >= kNone)
+			{
+				return std::string {};
+			}
+
 			const auto candidate = candidateName == kNone
-			? kNone : model.Lookup(model.ScopeOfNode(declaration), candidateName, initializer);
+			? kNone : model.Lookup(model.ScopeOfNode(declaration), candidateName,
+				static_cast<std::uint32_t>(initializer));
 			if (candidate != kNone && symbols.kind[candidate] == SymbolKind::Class)
 			{
 				auto typeEnd = initializer;

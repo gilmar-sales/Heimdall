@@ -316,8 +316,8 @@ namespace heimdall
 	struct TokLiteral
 	{
 		template <std::size_t N>
-		consteval TokLiteral(const char(&text)[N]) :
-			tok(LookupTok({text, N - 1})), text(text, N - 1) {}
+		consteval TokLiteral(const char(&literalText)[N]) :
+			tok(LookupTok({literalText, N - 1})), text(literalText, N - 1) {}
 
 		Tok tok;
 		std::string_view text;

@@ -125,7 +125,8 @@ namespace heimdall
 					RuleId::UndeclaredType, Severity::Error, "cpp/undeclared-type",
 					"'" + std::string(written) + "' does not name a type; did you mean '" +
 					std::string(suggestion) + "'? [-Wtemplate-body]",
-					offset, tokens[typeToken].length, position.line, position.column, false, {}
+					offset, tokens[typeToken].length, position.line, position.column, false, {}, true, {}, false, 0, 0,
+					{}
 			});
 		}
 

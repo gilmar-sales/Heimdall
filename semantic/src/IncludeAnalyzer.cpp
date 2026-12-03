@@ -1937,7 +1937,7 @@ namespace heimdall
 						include.target_length,
 						position.line,
 						position.column,
-						false, {}});
+						false, {}, true, {}, false, 0, 0, {}});
 				continue;
 			}
 
@@ -1976,10 +1976,13 @@ namespace heimdall
 					position.line,
 					position.column,
 					true,
-					RemoveDirectiveLine(source, include.directive_offset, include.directive_length)
+					RemoveDirectiveLine(source, include.directive_offset, include.directive_length),
+					false,
+					"Remove unused include " + include.target,
+					false,
+					0,
+					0, {}
 				};
-				diagnostic.fix_is_safe = false;
-				diagnostic.fix_title   = "Remove unused include " + include.target;
 				diagnostics.push_back(std::move(diagnostic));
 				continue;
 			}
@@ -2021,11 +2024,13 @@ namespace heimdall
 					position.line,
 					position.column,
 					true,
-					std::move(edit)
+					std::move(edit),
+					false,
+					"Forward declare " + names + " instead of including " + include.target,
+					false,
+					0,
+					0, {}
 				};
-				diagnostic.fix_is_safe = false;
-				diagnostic.fix_title =
-					"Forward declare " + names + " instead of including " + include.target;
 				diagnostics.push_back(std::move(diagnostic));
 			}
 		}

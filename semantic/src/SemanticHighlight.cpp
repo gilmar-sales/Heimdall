@@ -657,7 +657,8 @@ namespace heimdall
 			result.push_back(replacement);
 		}
 
-		result.insert(result.end(), lexical.begin() + original, lexical.end());
+		const auto remaining = lexical.subspan(original);
+		result.insert(result.end(), remaining.begin(), remaining.end());
 		return result;
 	}
 }

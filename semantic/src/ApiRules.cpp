@@ -219,7 +219,11 @@ namespace heimdall
 					position_in_file.line,
 					position_in_file.column,
 					false,
-					TextEdit {}
+					TextEdit {},
+					true, {},
+					false,
+					0,
+					0, {}
 				};
 			}
 
@@ -1971,7 +1975,6 @@ namespace heimdall
 								model, view, scopes.owner[scope], *body);
 							if (write < body->second)
 							{
-								const auto name = view.PositionOf(symbols.decl_token[symbol]);
 								auto diagnostic = analysis.Make(
 									RuleId::ConstMemberModification, "cpp/const-member-modification",
 									"assignment modifies a member through a const member function",

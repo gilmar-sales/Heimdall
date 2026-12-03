@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <span>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -1547,9 +1548,9 @@ namespace heimdall
 			std::uint32_t bindings = 0;
 			{
 				const auto[dbegin, dend] = Children(declarator);
-				for (auto i = dbegin; i < dend; ++i)
+				for (auto declaratorIndex = dbegin; declaratorIndex < dend; ++declaratorIndex)
 				{
-					if (KindOf(m_child_list[i]) == GrammarKind::DeclaredName)
+					if (KindOf(m_child_list[declaratorIndex]) == GrammarKind::DeclaredName)
 					{
 						++bindings;
 					}
@@ -1559,15 +1560,15 @@ namespace heimdall
 			if (bindings > 1)
 			{
 				const auto[dbegin, dend] = Children(declarator);
-				for (auto i = dbegin; i < dend; ++i)
+				for (auto declaratorIndex = dbegin; declaratorIndex < dend; ++declaratorIndex)
 				{
-					const auto child = m_child_list[i];
-					if (KindOf(child) != GrammarKind::DeclaredName)
+					const auto bindingNode = m_child_list[declaratorIndex];
+					if (KindOf(bindingNode) != GrammarKind::DeclaredName)
 					{
 						continue;
 					}
 
-					const auto token = m_tree.NodesSoA().FirstToken(child);
+					const auto token = m_tree.NodesSoA().FirstToken(bindingNode);
 					if (!IsIdent(token))
 					{
 						continue;
@@ -1853,7 +1854,12 @@ namespace heimdall
 			parameters.token.push_back(name);
 			parameters.defaultBegin.push_back(parameter_end < last ? m_sig[parameter_end + 1] : kNone);
 			parameters.defaultEnd.push_back(parameter_end < last ? m_sig[last] : kNone);
-			if (std::any_of(m_sig.begin() + first, m_sig.begin() + parameter_end,
+			const std::span<const std::uint32_t> signature
+			{
+				m_sig
+			};
+			const auto parameterTokens = signature.subspan(first, parameter_end - first);
+			if (std::any_of(parameterTokens.begin(), parameterTokens.end(),
 				[&](auto token)
 				{
 					return Is(token, Tok::LParen) || Is(token, Tok::LBracket);

@@ -1200,8 +1200,10 @@ namespace heimdall::detail
 
 					for (const auto parameter : m_model.ChildrenOf(suffix))
 					{
-						written +=
-							nodes.Kind(parameter) == GrammarKind::ParameterDeclaration ? 1 : 0;
+						if (nodes.Kind(parameter) == GrammarKind::ParameterDeclaration)
+						{
+							++written;
+						}
 					}
 				}
 			}
@@ -1471,10 +1473,11 @@ namespace heimdall::detail
 		std::size_t names = 0;
 		for (const auto child : m_model.ChildrenOf(node))
 		{
-			names += nodes.Kind(child) == GrammarKind::InitDeclarator ||
-				nodes.Kind(child) == GrammarKind::Declarator
-			? 1
-			: 0;
+			if (nodes.Kind(child) == GrammarKind::InitDeclarator ||
+				nodes.Kind(child) == GrammarKind::Declarator)
+			{
+				++names;
+			}
 		}
 
 		return names == 1;

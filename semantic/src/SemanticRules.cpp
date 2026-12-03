@@ -250,12 +250,15 @@ namespace heimdall
 				position.line,
 				position.column,
 				true,
-				TextEdit {insert_at, 0, " override"}
+				TextEdit {insert_at, 0, " override"},
+				false,
+				"Add 'override' to " + name,
+				false,
+				0,
+				0, {}
 			};
 			// The match is textual (name and parameter spelling): offered as a
 			// quick fix, not applied in batch.
-			diagnostic.fix_is_safe = false;
-			diagnostic.fix_title   = "Add 'override' to " + name;
 			diagnostics.push_back(std::move(diagnostic));
 		}
 
@@ -305,10 +308,13 @@ namespace heimdall
 					position.line,
 					position.column,
 					true,
-					TextEdit {fix_offset, fix_length, std::move(replacement)}
+					TextEdit {fix_offset, fix_length, std::move(replacement)},
+					safe,
+					std::move(title),
+					false,
+					0,
+					0, {}
 				};
-				diagnostic.fix_is_safe = safe;
-				diagnostic.fix_title   = std::move(title);
 				m_diagnostics.push_back(std::move(diagnostic));
 			}
 
@@ -328,7 +334,8 @@ namespace heimdall
 				const auto position = m_lines.Lookup(offset);
 				m_diagnostics.push_back(Diagnostic {
 						rule, Severity::Warning, std::string(code), std::move(message), offset, length,
-						position.line, position.column, false, TextEdit {0, 0, std::string()}});
+						position.line, position.column, false, TextEdit {0, 0, std::string()}, true, {},
+						false, 0, 0, {}});
 			}
 
 			std::vector<Diagnostic> Take()
@@ -1285,11 +1292,14 @@ namespace heimdall
 				position.line,
 				position.column,
 				true,
-				TextEdit {offset, loop_end - offset, header + body}
+				TextEdit {offset, loop_end - offset, header + body},
+				false,
+				"Convert to a range-based for",
+				false,
+				0,
+				0, {}
 			};
 			// The body is rewritten by pattern: offered as a quick fix, not in batch.
-			diagnostic.fix_is_safe = false;
-			diagnostic.fix_title   = "Convert to a range-based for";
 			return diagnostic;
 		}
 

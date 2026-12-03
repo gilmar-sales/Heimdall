@@ -1210,7 +1210,7 @@ namespace heimdall
 		{
 			const auto& file     = *snapshot.Shards()[shardIndex];
 			const auto* document = run.Document(file.Path());
-			if (document == nullptr || context.editable && !context.editable(file.Path()))
+			if (document == nullptr ||(context.editable && !context.editable(file.Path())))
 			{
 				return Fail(RefactoringErrorCode::IncompleteAnalysis,
 					"Document cannot be edited: " + file.Path());
@@ -1278,11 +1278,11 @@ namespace heimdall
 			const auto model = Binder::Bind(after);
 			shards[shardIndex] = idx::ShardBuilder::Build(model, file.Path(), file.ConfigHash(),
 				[&file, &edits, shardIndex, delta](std::string_view, bool,
-				std::uint32_t offset)->std::optional<std::string>
+				std::uint32_t includeOffset)->std::optional<std::string>
 				{
 					for (std::size_t include = 0; include < file.IncludeOffsets().size(); ++include)
 					{
-						if (MapOffset(edits.at(shardIndex), delta, file.IncludeOffsets()[include]) == offset &&
+						if (MapOffset(edits.at(shardIndex), delta, file.IncludeOffsets()[include]) == includeOffset &&
 						file.IncludeTargets()[include] != idx::kInvalid)
 						{
 							return std::string(file.Strings().Text(file.IncludeTargets()[include]));

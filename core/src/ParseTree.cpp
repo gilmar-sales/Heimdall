@@ -402,17 +402,17 @@ namespace heimdall
 
 	void ParseTree::BuildAuxiliary()
 	{
-		const auto& m_tokens = Tokens();
+		const auto& tokens = Tokens();
 		// Token kind mask: 1 = trivia (whitespace/comment), 0 = significant
-		m_token_kind_mask.resize(m_tokens.size());
+		m_token_kind_mask.resize(tokens.size());
 		m_identifier_tokens.clear();
 		m_directive_tokens.clear();
-		m_identifier_tokens.reserve(m_tokens.size() / 8);
+		m_identifier_tokens.reserve(tokens.size() / 8);
 		m_directive_tokens.reserve(mPreprocessing.directives.size() * 4);
 
-		for (std::size_t i = 0; i < m_tokens.size(); ++i)
+		for (std::size_t i = 0; i < tokens.size(); ++i)
 		{
-			const TokenKind kind = m_tokens[i].kind;
+			const TokenKind kind = tokens[i].kind;
 			const bool is_trivia =
 				(kind == TokenKind::Whitespace || kind == TokenKind::LineComment ||
 				kind == TokenKind::BlockComment);
@@ -429,12 +429,12 @@ namespace heimdall
 		for (const auto& dir : mPreprocessing.directives)
 		{
 			const auto first = std::lower_bound(
-				m_tokens.begin(), m_tokens.end(), dir.offset,
+				tokens.begin(), tokens.end(), dir.offset,
 				[](const Token& token, std::size_t offset)
 				{
 					return token.offset < offset;
 				});
-			for (auto it = first; it != m_tokens.end(); ++it)
+			for (auto it = first; it != tokens.end(); ++it)
 			{
 				const std::size_t tok_end = static_cast<std::size_t>(it->offset) + it->length;
 				if (tok_end > dir.offset + dir.length)
@@ -442,7 +442,7 @@ namespace heimdall
 					break;
 				}
 
-				m_directive_tokens.push_back(static_cast<std::uint32_t>(it - m_tokens.begin()));
+				m_directive_tokens.push_back(static_cast<std::uint32_t>(it - tokens.begin()));
 			}
 		}
 	}

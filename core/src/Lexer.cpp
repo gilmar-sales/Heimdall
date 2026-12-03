@@ -505,7 +505,6 @@ namespace heimdall
 	void Lexer::Relex(std::vector<Token>& tokens, const TextEdit& edit) const
 	{
 		constexpr std::size_t kLookbehind = 32;
-		const std::size_t old_end         = edit.offset + edit.old_length;
 		const std::size_t new_end         = edit.offset + edit.new_length;
 		const std::ptrdiff_t delta = static_cast<std::ptrdiff_t>(edit.new_length) -
 			static_cast<std::ptrdiff_t>(edit.old_length);

@@ -13,8 +13,9 @@ namespace heimdall::lsp
 	{
 		constexpr char hex[] = "0123456789abcdef";
 		out += '"';
-		for (const unsigned char c : value)
+		for (const char byte : value)
 		{
+			const auto c = static_cast<unsigned char>(byte);
 			switch (c)
 			{
 			case '"':

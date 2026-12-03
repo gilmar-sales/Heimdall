@@ -429,9 +429,10 @@ namespace heimdall
 		summary->m_private     = source.find("IWYU pragma: private") != std::string_view::npos;
 		summary->m_textual     = IsTextualExtension(summary->m_path);
 		summary->m_fingerprint = 14695981039346656037ull;
-		for (unsigned char c : source)
+		for (const char character : source)
 		{
-			summary->m_fingerprint = (summary->m_fingerprint ^ c) * 1099511628211ull;
+			const auto byte        = static_cast<unsigned char>(character);
+			summary->m_fingerprint = (summary->m_fingerprint ^ byte) * 1099511628211ull;
 		}
 
 		HeaderSummaryBuilder(*summary, tree, model).Run();

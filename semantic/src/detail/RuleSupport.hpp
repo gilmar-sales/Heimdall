@@ -81,12 +81,15 @@ namespace heimdall::detail
 				position.line,
 				position.column,
 				true,
-				std::move(fix)
+				std::move(fix),
+				false,
+				std::move(title),
+				false,
+				0,
+				0, {}
 			};
 			// Both rules rest on what the model could see of the project: quick
 			// fixes in the editor, never applied in batch.
-			diagnostic.fix_is_safe = false;
-			diagnostic.fix_title   = std::move(title);
 			return diagnostic;
 		}
 

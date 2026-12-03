@@ -305,7 +305,6 @@ namespace heimdall
 			const auto& tree        = model.Tree();
 			const auto& tokens      = tree.Tokens();
 			const auto& significant = model.Significant();
-			const auto& soa         = tree.NodesSoA();
 			ScopeId function        = scope;
 			while (function < model.Scopes().Size() &&
 				model.Scopes().kind[function] == ScopeKind::Block)

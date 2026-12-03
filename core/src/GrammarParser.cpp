@@ -858,7 +858,11 @@ namespace heimdall
 		// `export { ... }` groups declarations; a bare `export` marks the declaration
 		// that follows it. Returns the position after what was consumed; `grouped`
 		// tells whether that was a whole `export { ... }` rather than the keyword alone.
-		std::size_t ParseExport(std::size_t pos, std::size_t end, std::size_t parent, bool& grouped)
+		std::size_t ParseExport(
+			std::size_t pos,
+			std::size_t end,
+			std::size_t parent,
+			bool& grouped)
 		{
 			grouped = Is(pos + 1, "{");
 			if (!grouped)
@@ -2525,7 +2529,6 @@ namespace heimdall
 			{
 				// Skip the shared type prefix already emitted by AddDeclarationDetails.
 				// Re-parse to find its extent without emitting a duplicate TypeSpecifier.
-				auto probe = begin;
 				// Temporarily parse with emission suppressed by using a scratch parent?
 				// Instead compute extent via a non-emitting scan: reuse ParseDeclSpecifiers logic
 				// by parsing into the InitDeclarator then removing? Simpler: find first name.
@@ -2553,7 +2556,6 @@ namespace heimdall
 						m_tree.m_nodes_soa.parent.pop_back();
 						m_tree.m_nodes_soa.subtree_end.pop_back();
 					}
-
 
 					spec_end = probe_end;
 					if (spec_end <= begin)
@@ -3150,10 +3152,9 @@ namespace heimdall
 				return pos;
 			}
 
-			const auto begin        = pos;
-			GrammarKind prefix_kind = GrammarKind::ErrorExpression;
-			std::size_t root        = Invalid;
-			const auto first        = Text(pos);
+			const auto begin = pos;
+			std::size_t root = Invalid;
+			const auto first = Text(pos);
 			if (first == "+" || first == "-" || first == "!" || first == "~" || first == "*" ||
 				first == "&" || first == "++" || first == "--" || first == "co_await" ||
 				first == "^^" ||
@@ -3179,7 +3180,6 @@ namespace heimdall
 				}
 
 				SetNodeRange(root, begin, pos);
-				prefix_kind = GrammarKind::UnaryExpression;
 			}
 			else if (first == "(" && m_match[pos] != Invalid && m_match[pos] < end &&
 				IsCastTypeId(pos + 1, m_match[pos]) &&
@@ -3191,7 +3191,6 @@ namespace heimdall
 				Add(GrammarKind::TypeSpecifier, pos + 1, close, root);
 				pos = ParseExpression(close + 1, end, root, kFourteen);
 				SetNodeRange(root, begin, pos);
-				prefix_kind = GrammarKind::CastExpression;
 			}
 			else if (first == "(" && m_match[pos] != Invalid && m_match[pos] < end)
 			{
@@ -3207,9 +3206,8 @@ namespace heimdall
 					ParseExpression(inner, close, node);
 				}
 
-				pos         = close + 1;
-				root        = node;
-				prefix_kind = GrammarKind::ParenthesizedExpression;
+				pos  = close + 1;
+				root = node;
 				(void) node;
 			}
 			else if ((first == "template" || first == "typename") && Is(pos + 1, "[") && Is(pos + kTwo, ":") &&
@@ -3219,8 +3217,7 @@ namespace heimdall
 				const auto close = m_match[pos + 1];
 				root             = Add(GrammarKind::SpliceExpression, pos, close + 1, parent);
 				ParseExpression(pos + kThree, close - 1, root);
-				pos         = close + 1;
-				prefix_kind = GrammarKind::SpliceExpression;
+				pos = close + 1;
 			}
 			else if (first == "[" && Is(pos + 1, ":") && m_match[pos] != Invalid &&
 				m_match[pos] < end && Is(m_match[pos] - 1, ":"))
@@ -3228,8 +3225,7 @@ namespace heimdall
 				const auto close = m_match[pos];
 				root             = Add(GrammarKind::SpliceExpression, pos, close + 1, parent);
 				ParseExpression(pos + 2, close - 1, root);
-				pos         = close + 1;
-				prefix_kind = GrammarKind::SpliceExpression;
+				pos = close + 1;
 			}
 			else if (first == "[" && m_match[pos] != Invalid && m_match[pos] < end)
 			{
@@ -3267,15 +3263,13 @@ namespace heimdall
 
 					std::size_t body_pos = body;
 					ParseCompound(body_pos, m_match[body] + 1, lambda);
-					pos         = m_match[body] + 1;
-					root        = lambda;
-					prefix_kind = GrammarKind::LambdaExpression;
+					pos  = m_match[body] + 1;
+					root = lambda;
 				}
 				else
 				{
-					root        = Add(GrammarKind::ErrorExpression, pos, capture_close + 1, parent);
-					pos         = capture_close + 1;
-					prefix_kind = GrammarKind::ErrorExpression;
+					root = Add(GrammarKind::ErrorExpression, pos, capture_close + 1, parent);
+					pos  = capture_close + 1;
 				}
 			}
 			else if (first == "requires")
@@ -3362,15 +3356,13 @@ namespace heimdall
 						requirement = requirement_end;
 					}
 
-					pos         = close + 1;
-					root        = node;
-					prefix_kind = GrammarKind::RequiresExpression;
+					pos  = close + 1;
+					root = node;
 				}
 				else
 				{
-					root        = Add(GrammarKind::ErrorExpression, pos, body, parent);
-					pos         = body;
-					prefix_kind = GrammarKind::ErrorExpression;
+					root = Add(GrammarKind::ErrorExpression, pos, body, parent);
+					pos  = body;
 				}
 			}
 			else if (first == "sizeof" && Is(pos + 1, "...") && Is(pos + kTwo, "(") &&
@@ -3379,8 +3371,7 @@ namespace heimdall
 				const auto close = m_match[pos + kTwo];
 				root             = Add(GrammarKind::UnaryExpression, begin, close + 1, parent);
 				ParseExpression(pos + kThree, close, root);
-				pos         = close + 1;
-				prefix_kind = GrammarKind::UnaryExpression;
+				pos = close + 1;
 			}
 			else if (first == "typename" && Is(pos + 1, "decltype") && Is(pos + kTwo, "(") &&
 				m_match[pos + kTwo] != Invalid && m_match[pos + kTwo] < end)
@@ -3388,14 +3379,12 @@ namespace heimdall
 				const auto close = m_match[pos + kTwo];
 				root             = Add(GrammarKind::TypeSpecifier, begin, close + 1, parent);
 				ParseExpression(pos + kThree, close, root);
-				pos         = close + 1;
-				prefix_kind = GrammarKind::TypeSpecifier;
+				pos = close + 1;
 			}
 			else if (m_tree.Tokens()[m_sig[pos]].kind == TokenKind::Identifier)
 			{
 				root = Add(GrammarKind::IdentifierExpression, pos, pos + 1, parent);
 				++pos;
-				prefix_kind = GrammarKind::IdentifierExpression;
 			}
 			else if (first == "::" && pos + 1 < end &&
 				m_tree.Tokens()[m_sig[pos + 1]].kind == TokenKind::Identifier)
@@ -3403,7 +3392,6 @@ namespace heimdall
 				// `::name`: the leading `::` anchors the name at global scope.
 				root = Add(GrammarKind::IdentifierExpression, pos, pos + kTwo, parent);
 				pos += kTwo;
-				prefix_kind = GrammarKind::IdentifierExpression;
 			}
 			else if (m_tree.Tokens()[m_sig[pos]].kind == TokenKind::Number ||
 				m_tree.Tokens()[m_sig[pos]].kind == TokenKind::StringLiteral ||
@@ -3413,13 +3401,11 @@ namespace heimdall
 			{
 				root = Add(GrammarKind::LiteralExpression, pos, pos + 1, parent);
 				++pos;
-				prefix_kind = GrammarKind::LiteralExpression;
 			}
 			else if (first == "{" && m_match[pos] != Invalid && m_match[pos] < end)
 			{
-				root        = Add(GrammarKind::LiteralExpression, pos, m_match[pos] + 1, parent);
-				pos         = m_match[pos] + 1;
-				prefix_kind = GrammarKind::LiteralExpression;
+				root = Add(GrammarKind::LiteralExpression, pos, m_match[pos] + 1, parent);
+				pos  = m_match[pos] + 1;
 			}
 			else
 			{
@@ -5635,13 +5621,13 @@ namespace heimdall
 							// them instead of hiding them inside the invocation.
 							// Anything else (a call relying on the outer `;`)
 							// would not expand whole and never reaches here.
-							const auto node  = Add(GrammarKind::MacroInvocation, pos, after, parent);
-							auto statement   = pos + 2;
-							const auto close = after - 1;
-							while (statement < close)
+							const auto node          = Add(GrammarKind::MacroInvocation, pos, after, parent);
+							auto statement           = pos + 2;
+							const auto argumentClose = after - 1;
+							while (statement < argumentClose)
 							{
 								const auto previous = statement;
-								ParseStatement(statement, close, node);
+								ParseStatement(statement, argumentClose, node);
 								if (statement <= previous)
 								{
 									break;
@@ -5873,7 +5859,7 @@ namespace heimdall
 
 				if (!member_scope && Is(pos, "export") && !IsModuleUnitHead(pos + 1, end))
 				{
-					bool grouped   = false;
+					bool grouped    = false;
 					const auto next = ParseExport(pos, end, parent, grouped);
 					pos             = next;
 					if (grouped)
@@ -5963,9 +5949,9 @@ namespace heimdall
 				while (Is(declaration_start, "template") &&
 					Is(declaration_start + 1, "<"))
 				{
-					const auto open   = declaration_start + 1;
-					std::size_t depth = 1;
-					auto angle        = open + 1;
+					const auto open           = declaration_start + 1;
+					std::size_t templateDepth = 1;
+					auto angle                = open + 1;
 					for (; angle < end; ++angle)
 					{
 						if ((Is(angle, "(") || Is(angle, "[") || Is(angle, "{")) &&
@@ -5977,11 +5963,11 @@ namespace heimdall
 
 						if (Is(angle, "<"))
 						{
-							++depth;
+							++templateDepth;
 						}
 						else if (Is(angle, ">"))
 						{
-							if (--depth == 0)
+							if (--templateDepth == 0)
 							{
 								++angle;
 								break;
@@ -5989,8 +5975,8 @@ namespace heimdall
 						}
 						else if (Is(angle, ">>"))
 						{
-							depth = depth > 1 ? depth - kTwo : 0;
-							if (depth == 0)
+							templateDepth = templateDepth > 1 ? templateDepth - kTwo : 0;
+							if (templateDepth == 0)
 							{
 								++angle;
 								break;
@@ -5998,7 +5984,7 @@ namespace heimdall
 						}
 					}
 
-					if (depth != 0)
+					if (templateDepth != 0)
 					{
 						m_tree.m_diagnostics.push_back(
 							{m_tree.Tokens()[m_sig[open]].offset,

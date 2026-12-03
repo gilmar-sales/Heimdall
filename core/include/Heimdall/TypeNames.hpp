@@ -37,7 +37,8 @@ namespace heimdall
 		 * @param name Alias name to query.
 		 * @return Underlying type spelling, or an empty view if unknown or not an alias.
 		 */
-		virtual std::string_view AliasTarget(std::string_view name) const noexcept
+		virtual std::string_view AliasTarget(
+			[[maybe_unused]] std::string_view name) const noexcept
 		{
 			return {};
 		}

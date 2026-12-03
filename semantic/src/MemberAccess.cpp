@@ -126,7 +126,7 @@ namespace heimdall
 					std::string(object) + "', which is of pointer type '" +
 					types.Spell(receiver) + "' (maybe you meant to use '->'?)",
 					offset, view.End(nameBegin) - offset, position.line, position.column,
-					true, TextEdit {dot_offset, 1, "->"}, true, "Replace '.' with '->'"
+					true, TextEdit {dot_offset, 1, "->"}, true, "Replace '.' with '->'", false, 0, 0, {}
 			});
 		}
 

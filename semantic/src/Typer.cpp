@@ -2891,9 +2891,9 @@ namespace heimdall
 						continue;
 					}
 
-					const auto name   = m_model.Names().Find(TextAt(argumentToken));
-					const auto symbol = m_model.Lookup(scope, name, m_sig[argumentToken]);
-					dependent         = dependent ||(symbol != kNone && m_symbols.kind[symbol] == SymbolKind::TemplateParameter);
+					const auto argumentName = m_model.Names().Find(TextAt(argumentToken));
+					const auto symbol       = m_model.Lookup(scope, argumentName, m_sig[argumentToken]);
+					dependent               = dependent ||(symbol != kNone && m_symbols.kind[symbol] == SymbolKind::TemplateParameter);
 				}
 
 				if (At(close) != Tok::Shr && mInstantiationDepth < kMaxTemplateDepth)
@@ -5664,8 +5664,8 @@ namespace heimdall
 				continue;
 			}
 
-			Candidate accepted {candidate, TypeTable::Unknown, {}, isTemplate};
-			accepted.declaration = declaration;
+			Candidate accepted {
+				candidate, TypeTable::Unknown, {}, isTemplate, false, declaration, {}};
 			accepted.patterns.reserve(parameterNodes.size());
 			for (const auto parameter : parameterNodes)
 			{

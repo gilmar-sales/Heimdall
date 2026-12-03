@@ -1233,19 +1233,29 @@ namespace heimdall
 			return nullptr;
 		}
 
-		const auto begin = m_occurrences.begin() + range->second.first;
-		const auto end   = begin + range->second.second;
-		auto found = std::upper_bound(begin, end, offset,[](auto at, const auto& occurrence)
+		const std::size_t begin = range->second.first;
+		std::size_t first       = begin;
+		std::size_t last        = begin + range->second.second;
+		while (first < last)
+		{
+			const auto middle = first +(last - first) / 2;
+			if (m_occurrences[middle].offset <= offset)
 			{
-				return at < occurrence.offset;
-			});
-		if (found == begin)
+				first = middle + 1;
+			}
+			else
+			{
+				last = middle;
+			}
+		}
+
+		if (first == begin)
 		{
 			return nullptr;
 		}
 
-		--found;
-		return offset - found->offset < found->length ? & *found : nullptr;
+		const auto& found = m_occurrences[first - 1];
+		return offset - found.offset < found.length ? &found : nullptr;
 	}
 
 	EntityId ProjectSymbolIndex::EntityFor(DocumentId document, SymbolId symbol) const

@@ -41,7 +41,8 @@ namespace heimdall
 
 				const auto position = mLines.Lookup(offset);
 				mOut.push_back(Diagnostic {rule, severity, std::string(code), std::move(message),
-						offset, length, position.line, position.column, false, TextEdit {0, 0, std::string()}});
+						offset, length, position.line, position.column, false, TextEdit {0, 0, std::string()},
+						true, {}, false, 0, 0, {}});
 			}
 
 			std::vector<Diagnostic> Take()
@@ -435,7 +436,11 @@ namespace heimdall
 									continue;
 								}
 
-								words += view.IsWord(position) ? 1 : 0;
+								if (view.IsWord(position))
+								{
+									++words;
+								}
+
 								++position;
 							}
 
@@ -1323,11 +1328,7 @@ namespace heimdall
 			std::vector<std::string> params;
 		};
 
-		bool FindDefinition(
-			const SemanticModel& model,
-			const TokenView& view,
-			std::string_view name,
-			Definition& out)
+		bool FindDefinition(const SemanticModel& model, std::string_view name, Definition& out)
 		{
 			const auto& symbols = model.Symbols();
 			const auto& nodes   = model.Tree().NodesSoA();
@@ -1583,7 +1584,7 @@ namespace heimdall
 
 			const std::string name(context.view->Text(begin));
 			Definition definition;
-			if (!FindDefinition(*context.model, *context.view, name, definition) ||
+			if (!FindDefinition(*context.model, name, definition) ||
 				definition.node == kNone || definition.params.empty())
 			{
 				return false;

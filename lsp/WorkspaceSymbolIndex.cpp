@@ -387,7 +387,10 @@ namespace heimdall::lsp
 		std::size_t count = mOpen.size();
 		for (const auto& entry : mDisk)
 		{
-			count += mOpen.contains(entry.first) ? 0 : 1;
+			if (!mOpen.contains(entry.first))
+			{
+				++count;
+			}
 		}
 
 		return count;

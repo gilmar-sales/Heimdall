@@ -843,10 +843,10 @@ namespace heimdall
 				return std::nullopt;
 			}
 
-			const auto table = resolver->TableAt(name.offset);
-			const auto kids  = Sorted(call);
-			const auto whole = view.Range(call);
-			if (!table || index + 1 >= kids.size() || whole.second <= whole.first)
+			const auto macroTable = resolver->TableAt(name.offset);
+			const auto kids       = Sorted(call);
+			const auto whole      = view.Range(call);
+			if (!macroTable || index + 1 >= kids.size() || whole.second <= whole.first)
 			{
 				return std::nullopt;
 			}
@@ -865,7 +865,7 @@ namespace heimdall
 			const std::string_view invocation =
 				tree.Source().substr(first.offset, last.offset + last.length - first.offset);
 			const std::vector<Token> lexed  = Lexer(invocation).Lex();
-			const ExpansionResult expansion = MacroExpander(*table).Expand(invocation, lexed);
+			const ExpansionResult expansion = MacroExpander(*macroTable).Expand(invocation, lexed);
 			if (expansion.truncated ||!expansion.diagnostics.empty())
 			{
 				return EventKind::Escape;

@@ -9,8 +9,9 @@ namespace heimdall::cli
 	std::string JsonEscape(std::string_view text)
 	{
 		std::string out;
-		for (const unsigned char c : text)
+		for (const char byte : text)
 		{
+			const auto c = static_cast<unsigned char>(byte);
 			switch (c)
 			{
 			case '"':

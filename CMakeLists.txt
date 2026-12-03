@@ -45,6 +45,17 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(simdjson)
 
+# simdjson is a third-party dependency. Preserve its public include directories while
+# marking them as SYSTEM for Heimdall consumers so its own headers do not emit project
+# warning diagnostics under Heimdall's strict warning flags.
+if (TARGET simdjson)
+  get_target_property(_heimdall_simdjson_includes simdjson INTERFACE_INCLUDE_DIRECTORIES)
+  if (_heimdall_simdjson_includes)
+    set_property(TARGET simdjson APPEND PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+      "${_heimdall_simdjson_includes}")
+  endif ()
+endif ()
+
 # Dependency policy: heimdall_core is standard-library-only (see core/CMakeLists.txt
 # and test/src/CorePolicySpec.cpp). simdjson, gtest and Google Benchmark are used
 # only outside core: semantic module, LSP, tests and benches.
