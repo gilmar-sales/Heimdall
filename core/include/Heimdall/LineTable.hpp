@@ -28,6 +28,11 @@ namespace heimdall
 			return m_line_starts.size();
 		}
 
+		[[nodiscard]] const std::vector<std::size_t>& LineStarts() const noexcept
+		{
+			return m_line_starts;
+		}
+
 	private:
 		std::vector<std::size_t> m_line_starts;
 	};

@@ -2,6 +2,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <stop_token>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -11,6 +13,7 @@
 
 namespace heimdall
 {
+	class LineTable;
 
 	enum class Severity : std::uint8_t
 	{
@@ -167,8 +170,8 @@ namespace heimdall
 		bool final_newline                      = true;
 		bool empty_catch                        = true;
 		bool duplicate_include                  = true;
-		bool legacy_typedef                     = true;
-		bool todo_comment                       = true;
+		bool legacy_typedef                     = false;
+		bool todo_comment                       = false;
 		bool magic_numbers                      = false;
 		ConstantNameCasing constant_name_casing = ConstantNameCasing::KPrefix;
 		bool modernize_emplace                  = false;
@@ -200,6 +203,7 @@ namespace heimdall
 		Severity default_severity;
 		std::string_view layer;
 		bool autofix;
+		bool default_enabled;
 		std::string_view summary;
 	};
 
@@ -215,14 +219,50 @@ namespace heimdall
 	// together with its indentation and line terminator.
 	TextEdit RemoveDirectiveLine(std::string_view source, std::size_t offset, std::size_t length);
 
+	struct CachedSuppression
+	{
+		std::uint32_t line = 0;
+		std::string codes;
+	};
+
+	struct CachedRegionDiagnostics
+	{
+		std::uint32_t startOffset = 0;
+		std::uint32_t endOffset   = 0;
+		std::uint32_t startLine   = 0;
+		std::uint32_t endLine     = 0;
+		std::vector<Diagnostic> rawDiagnostics;
+		std::vector<CachedSuppression> suppressions;
+	};
+
+	struct RuleDiagnosticCache
+	{
+		std::uint64_t ruleOptionsFingerprint = 0;
+		std::uint32_t lineCount              = 0;
+		std::size_t lastIncludeEnd           = 0;
+		std::vector<std::size_t> lineStarts;
+		std::vector<CachedRegionDiagnostics> items;
+		std::vector<CachedRegionDiagnostics> gaps;
+		std::vector<Diagnostic> fileGlobalRawDiagnostics;
+		bool valid = false;
+	};
+
 	class RuleEngine
 	{
 	public:
 		explicit RuleEngine(RuleOptions options = {}) : m_options(options) {}
 
+		[[nodiscard]] std::uint64_t Fingerprint() const noexcept;
+
 		std::vector<Diagnostic> Analyze(std::string_view source) const;
 
 		std::vector<Diagnostic> Analyze(const ParseTree& tree) const;
+
+		std::vector<Diagnostic> AnalyzeIncremental(
+			const ParseTree& tree,
+			const ParseReuse* reuse,
+			RuleDiagnosticCache& cache,
+			std::stop_token stop = {}) const;
 
 		// Severity overrides, disabled rules and suppression comments, for
 		// diagnostics produced outside core (for example by the semantic layer).
@@ -273,6 +313,15 @@ namespace heimdall
 		static std::string SortIncludes(std::string_view source, const RuleOptions& options);
 
 	private:
+		struct RegionSpan
+		{
+			std::size_t byteBegin  = 0;
+			std::size_t byteEnd    = 0;
+			std::size_t firstToken = 0;
+			std::size_t endToken   = 0;
+			bool runFileGlobal     = true;
+		};
+
 		// Opt-in rules run when enabled in RuleOptions or through an
 		// enabled override (config file or --rule); the last override
 		// for the code wins.
@@ -283,10 +332,22 @@ namespace heimdall
 			std::string_view source,
 			const std::vector<Token>& tokens) const;
 
+		std::vector<Diagnostic> ApplyPolicyWithSuppressions(
+			std::vector<Diagnostic> diagnostics,
+			std::span<const CachedSuppression> suppressions) const;
+
 		std::vector<Diagnostic> AnalyzeImpl(
 			std::string_view source,
 			const std::vector<Token>& tokens,
 			const std::vector<PreprocessorDirective>& directives) const;
+
+		std::vector<Diagnostic> AnalyzeRawRegion(
+			std::string_view source,
+			const std::vector<Token>& tokens,
+			const std::vector<PreprocessorDirective>& directives,
+			const LineTable& lines,
+			const RegionSpan& span,
+			std::size_t* outLastIncludeEnd = nullptr) const;
 
 		RuleOptions m_options;
 	};

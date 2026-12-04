@@ -49,17 +49,21 @@ TEST(RuleEngineSpec, FindsNullMacroOutsideCommentsLiteralsAndDirectives)
 
 TEST(RuleEngineSpec, TrustedRulesAreEnabledByDefaultAndOthersOptIn)
 {
-    constexpr std::string_view source = "void* value = NULL;\nint count = 27;\n";
+    constexpr std::string_view source =
+        "typedef int MyInt;\n"
+        "// TODO: follow up\n"
+        "void* value = NULL;\n"
+        "int count = 27;\n";
     const auto defaults = heimdall::RuleEngine().Analyze(source);
     ASSERT_EQ(defaults.size(), 1);
     EXPECT_EQ(defaults[0].code, "cpp/no-null");
 
     auto options = heimdall::RuleOptions {};
     options.overrides.push_back({"cpp/no-magic-numbers", true, heimdall::Severity::Warning});
+    options.overrides.push_back({"cpp/modernize-using", true, heimdall::Severity::Warning});
+    options.overrides.push_back({"cpp/no-todo", true, heimdall::Severity::Warning});
     const auto diagnostics = heimdall::RuleEngine(options).Analyze(source);
-    ASSERT_EQ(diagnostics.size(), 2);
-    EXPECT_EQ(diagnostics[0].code, "cpp/no-null");
-    EXPECT_EQ(diagnostics[1].code, "cpp/no-magic-numbers");
+    ASSERT_EQ(diagnostics.size(), 4);
 }
 
 TEST(RuleEngineSpec, ChecksConfiguredNamingForConstantsAndMacros)

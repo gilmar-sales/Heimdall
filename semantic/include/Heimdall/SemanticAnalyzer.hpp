@@ -11,6 +11,8 @@
 
 namespace heimdall
 {
+	class SemanticModel;
+	class TypeModel;
 
 	enum class AsteriskMeaning
 	{
@@ -59,6 +61,15 @@ namespace heimdall
 			const ParseTree& tree,
 			const CompileCommand* command,
 			const ParserOptions& options) const;
+
+		// Overload reusing prebuilt SemanticModel / TypeModel (for example from
+		// AnalysisContext) to avoid re-running Binder::Bind and Typer::Type.
+		std::vector<SemanticDiagnostic> AnalyzeGccUnusedVariableWarnings(
+			const ParseTree& tree,
+			const CompileCommand* command,
+			const ParserOptions& options,
+			const SemanticModel* prebuiltModel,
+			const TypeModel* prebuiltTypes) const;
 
 	private:
 		std::unordered_set<std::string> CollectTypeNamesFromViews(

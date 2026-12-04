@@ -8321,13 +8321,14 @@ namespace heimdall
 				m_tree.m_diagnostics.push_back(std::move(diagnostic));
 			}
 
-			TopLevelItem copy = item;
-			copy.first_token  = token;
-			copy.token_end    = static_cast<std::uint32_t>(token + token_count);
-			copy.node_begin   = node_base;
-			copy.node_end     = static_cast<std::uint32_t>(m_tree.m_nodes_soa.size());
-			copy.diag_begin   = diag_base;
-			copy.diag_end     = static_cast<std::uint32_t>(m_tree.m_diagnostics.size());
+			TopLevelItem copy    = item;
+			copy.first_token     = token;
+			copy.token_end       = static_cast<std::uint32_t>(token + token_count);
+			copy.node_begin      = node_base;
+			copy.node_end        = static_cast<std::uint32_t>(m_tree.m_nodes_soa.size());
+			copy.diag_begin      = diag_base;
+			copy.diag_end        = static_cast<std::uint32_t>(m_tree.m_diagnostics.size());
+			copy.prev_item_index = static_cast<std::uint32_t>(found - items.begin());
 			m_tree.m_items.push_back(copy);
 			++m_tree.m_reused_items;
 			pos = after_sig;

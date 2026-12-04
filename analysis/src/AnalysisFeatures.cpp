@@ -179,7 +179,10 @@ namespace heimdall
 		const AnalysisContext& context,
 		const RuleEngine& engine,
 		bool semantic,
-		const ProjectContext& project)
+		const ProjectContext& project,
+		const ParseReuse* reuse,
+		RuleDiagnosticCache* ruleCache,
+		std::stop_token stop)
 	{
 		if (!context.Valid())
 			return {};
@@ -195,79 +198,108 @@ namespace heimdall
 			activeEngine = & *gccEngine;
 		}
 
-		auto diagnostics = activeEngine->Analyze(context.Syntax());
+		auto diagnostics = ruleCache != nullptr
+		? activeEngine->AnalyzeIncremental(context.Syntax(), reuse, *ruleCache, stop)
+		: activeEngine->Analyze(context.Syntax());
+		if (stop.stop_requested())
+		{
+			return {};
+		}
+
 		if (semantic)
 		{
 			auto analyzed = detail::AnalyzeSelectedSemantic(context, *activeEngine, project);
 			if (parserOptions.gccWarningContext && parserOptions.warnReturnType)
 			{
-				const auto& tree   = context.Syntax();
-				const auto& nodes  = tree.NodesSoA();
-				const auto& tokens = tree.Tokens();
-				for (auto& diagnostic : analyzed)
+				bool hasMissingReturn = false;
+				for (const auto& diagnostic : analyzed)
 				{
-					if (diagnostic.code != "cpp/missing-return")
+					if (diagnostic.code == "cpp/missing-return")
 					{
-						continue;
+						hasMissingReturn = true;
+						break;
 					}
+				}
 
-					std::size_t function = nodes.size();
+				if (hasMissingReturn)
+				{
+					const auto& tree   = context.Syntax();
+					const auto& nodes  = tree.NodesSoA();
+					const auto& tokens = tree.Tokens();
+					struct FunctionSpan
+					{
+						std::size_t start = 0;
+						std::size_t end   = 0;
+						std::size_t node  = 0;
+					};
+
+					std::vector<FunctionSpan> functions;
+					std::vector<std::uint8_t> functionHasReturn(nodes.size(), 0);
 					for (std::size_t node = 0; node < nodes.size(); ++node)
 					{
-						if (nodes.Kind(node) != GrammarKind::FunctionDefinition)
+						const auto kind = nodes.Kind(node);
+						if (kind == GrammarKind::FunctionDefinition)
 						{
-							continue;
-						}
-
-						const auto first = static_cast<std::size_t>(nodes.FirstToken(node));
-						const auto past  = std::min(first + nodes.TokenCount(node), tokens.size());
-						if (first < past && tokens[first].offset <= diagnostic.offset &&
-							diagnostic.offset <= tokens[past - 1].offset + tokens[past - 1].length)
-						{
-							function = node;
-							break;
-						}
-					}
-
-					if (function == nodes.size())
-					{
-						continue;
-					}
-
-					bool hasReturn = false;
-					for (std::size_t node = 0; node < nodes.size() && !hasReturn; ++node)
-					{
-						if (nodes.Kind(node) != GrammarKind::ReturnStatement)
-						{
-							continue;
-						}
-
-						auto ancestor = static_cast<std::size_t>(nodes.Parent(node));
-						while (ancestor < nodes.size())
-						{
-							if (ancestor == function)
+							const auto first = static_cast<std::size_t>(nodes.FirstToken(node));
+							const auto past  = std::min(first + nodes.TokenCount(node), tokens.size());
+							if (first < past)
 							{
-								hasReturn = true;
-								break;
+								functions.push_back({tokens[first].offset,
+										tokens[past - 1].offset + tokens[past - 1].length, node});
 							}
-
-							const auto kind = nodes.Kind(ancestor);
-							if (kind == GrammarKind::FunctionDefinition ||
-								kind == GrammarKind::LambdaExpression)
+						}
+						else if (kind == GrammarKind::ReturnStatement)
+						{
+							auto ancestor = static_cast<std::size_t>(nodes.Parent(node));
+							while (ancestor < nodes.size())
 							{
-								break;
-							}
+								const auto ancestorKind = nodes.Kind(ancestor);
+								if (ancestorKind == GrammarKind::FunctionDefinition)
+								{
+									functionHasReturn[ancestor] = 1;
+									break;
+								}
 
-							ancestor = nodes.Parent(ancestor);
+								if (ancestorKind == GrammarKind::LambdaExpression)
+								{
+									break;
+								}
+
+								ancestor = nodes.Parent(ancestor);
+							}
 						}
 					}
 
 					const auto option = parserOptions.errorReturnType ? "-Werror=return-type"
 					: "-Wreturn-type";
-					diagnostic.message = hasReturn
-					? "control reaches end of non-void function [" + std::string(option) + "]"
-					: "no return statement in function returning non-void [" +
-						std::string(option) + "]";
+					for (auto& diagnostic : analyzed)
+					{
+						if (diagnostic.code != "cpp/missing-return")
+						{
+							continue;
+						}
+
+						std::size_t function = nodes.size();
+						for (const auto& span : functions)
+						{
+							if (span.start <= diagnostic.offset && diagnostic.offset <= span.end)
+							{
+								function = span.node;
+								break;
+							}
+						}
+
+						if (function == nodes.size())
+						{
+							continue;
+						}
+
+						const bool hasReturn = functionHasReturn[function] != 0;
+						diagnostic.message = hasReturn
+						? "control reaches end of non-void function [" + std::string(option) + "]"
+						: "no return statement in function returning non-void [" +
+							std::string(option) + "]";
+					}
 				}
 			}
 

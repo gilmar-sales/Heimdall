@@ -843,170 +843,170 @@ namespace heimdall
 	{
 		static const std::vector<RuleInfo> catalog = {
 			{
-				RuleId::NullMacro, "cpp/no-null", "cpp", Severity::Warning, "lexical", true,
+				RuleId::NullMacro, "cpp/no-null", "cpp", Severity::Warning, "lexical", true, true,
 					"use nullptr instead of NULL"
 			},
 			{RuleId::TrailingWhitespace, "format/no-trailing-whitespace", "format",
-				Severity::Warning, "lexical", true, "remove trailing spaces and tabs"},
+				Severity::Warning, "lexical", true, true, "remove trailing spaces and tabs"},
 			{RuleId::MissingFinalNewline, "format/require-final-newline", "format",
-				Severity::Warning, "lexical", true, "ensure the file ends with a newline"},
+				Severity::Warning, "lexical", true, true, "ensure the file ends with a newline"},
 			{RuleId::EmptyCatch, "cpp/no-empty-catch", "cpp", Severity::Warning, "syntactic",
-				false, "catch block that ignores the exception"},
+				false, true, "catch block that ignores the exception"},
 			{RuleId::DuplicateInclude, "cpp/no-duplicate-include", "cpp", Severity::Warning,
-				"directives", false, "same header included more than once"},
+				"directives", false, true, "same header included more than once"},
 			{RuleId::LegacyTypedef, "cpp/modernize-using", "cpp", Severity::Warning, "syntactic",
-				true, "replace typedef with a using alias"},
+				true, false, "replace typedef with a using alias"},
 			{RuleId::UnusedInclude, "cpp/no-unused-include", "cpp", Severity::Warning, "semantic",
-				false, "included header whose symbols are never used"},
+				false, false, "included header whose symbols are never used"},
 			{RuleId::PreferForwardDeclaration, "cpp/prefer-forward-declaration", "cpp",
-				Severity::Warning, "semantic", false,
+				Severity::Warning, "semantic", false, false,
 				"header included only for pointers or references to its classes"},
 			{RuleId::CircularInclude, "cpp/no-circular-include", "cpp", Severity::Error,
-				"semantic", false, "include that leads back to the including file"},
+				"semantic", false, true, "include that leads back to the including file"},
 			{RuleId::UnsortedIncludes, "cpp/sort-includes", "cpp", Severity::Warning, "directives",
-				true, "includes out of the configured order"},
-			{RuleId::TodoComment, "cpp/no-todo", "cpp", Severity::Warning, "lexical", false,
+				true, false, "includes out of the configured order"},
+			{RuleId::TodoComment, "cpp/no-todo", "cpp", Severity::Warning, "lexical", false, false,
 				"unresolved TODO, FIXME or XXX comment"},
 			{RuleId::MagicNumber, "cpp/no-magic-numbers", "cpp", Severity::Warning, "syntactic",
-				false, "numeric literal without a named constant"},
+				false, false, "numeric literal without a named constant"},
 			{RuleId::ConstantNaming, "cpp/constant-naming", "cpp", Severity::Warning, "syntactic",
-				false, "constant name that does not match the configured casing"},
+				false, false, "constant name that does not match the configured casing"},
 			{RuleId::ModernizeOverride, "cpp/modernize-override", "cpp", Severity::Warning,
-				"semantic", true, "overriding virtual function without override"},
+				"semantic", true, false, "overriding virtual function without override"},
 			{RuleId::ModernizeNullptr, "cpp/modernize-nullptr", "cpp", Severity::Warning,
-				"semantic", true, "explicit cast of a null constant to a pointer type"},
+				"semantic", true, false, "explicit cast of a null constant to a pointer type"},
 			{RuleId::NoZeroAsNull, "cpp/no-zero-as-null", "cpp", Severity::Warning, "semantic",
-				true, "0 used as a null pointer"},
+				true, false, "0 used as a null pointer"},
 			{RuleId::ModernizeAuto, "cpp/modernize-auto", "cpp", Severity::Warning, "semantic",
-				true, "explicit type that repeats the initializer"},
+				true, false, "explicit type that repeats the initializer"},
 			{RuleId::ModernizeEmplace, "cpp/modernize-emplace", "cpp", Severity::Warning,
-				"syntactic", true, "push_back of a temporary that emplace_back can build in place"},
+				"syntactic", true, false, "push_back of a temporary that emplace_back can build in place"},
 			{RuleId::ModernizeMakeUnique, "cpp/modernize-make-unique", "cpp", Severity::Warning,
-				"syntactic", true, "unique_ptr built from new instead of std::make_unique"},
+				"syntactic", true, false, "unique_ptr built from new instead of std::make_unique"},
 			{RuleId::ModernizeMakeShared, "cpp/modernize-make-shared", "cpp", Severity::Warning,
-				"syntactic", true, "shared_ptr built from new instead of std::make_shared"},
+				"syntactic", true, false, "shared_ptr built from new instead of std::make_shared"},
 			{RuleId::ModernizeSmartPtr, "cpp/modernize-smart-ptr", "cpp", Severity::Warning,
-				"syntactic", true, "ownership held in a raw pointer instead of a smart pointer"},
+				"syntactic", true, false, "ownership held in a raw pointer instead of a smart pointer"},
 			{RuleId::NoNewDelete, "cpp/no-new-delete", "cpp", Severity::Warning, "syntactic",
-				false, "direct use of new or delete instead of RAII"},
+				false, false, "direct use of new or delete instead of RAII"},
 			{RuleId::ModernizeSpan, "cpp/modernize-span", "cpp", Severity::Warning, "semantic",
-				true, "pointer and size parameters that std::span can replace"},
+				true, false, "pointer and size parameters that std::span can replace"},
 			{RuleId::ModernizeStringView, "cpp/modernize-string-view", "cpp", Severity::Warning,
-				"semantic", true,
+				"semantic", true, false,
 				"const std::string parameter copied by value instead of std::string_view"},
 			{RuleId::ModernizeAlgorithms, "cpp/modernize-algorithms", "cpp", Severity::Warning,
-				"syntactic", false, "loop that a standard algorithm can replace"},
+				"syntactic", false, false, "loop that a standard algorithm can replace"},
 			{RuleId::ModernizeStructuredBindings, "cpp/modernize-structured-bindings", "cpp",
-				Severity::Warning, "syntactic", true,
+				Severity::Warning, "syntactic", true, false,
 				"pair or tuple unpacked without structured bindings"},
 			{RuleId::ModernizeAttributes, "cpp/modernize-attributes", "cpp", Severity::Warning,
-				"semantic", true, "query function whose result should be [[nodiscard]]"},
+				"semantic", true, false, "query function whose result should be [[nodiscard]]"},
 			{RuleId::ModernizeConstevalConstexpr, "cpp/modernize-consteval-constexpr", "cpp",
-				Severity::Warning, "semantic", true, "constant that could be constexpr"},
+				Severity::Warning, "semantic", true, false, "constant that could be constexpr"},
 			{RuleId::NoImplicitBoolConversion, "cpp/no-implicit-bool-conversion", "cpp",
-				Severity::Warning, "semantic", false,
+				Severity::Warning, "semantic", false, false,
 				"integer, floating-point or pointer used as a condition"},
 			{RuleId::ModernizeRangeLoop, "cpp/modernize-range-loop", "cpp", Severity::Warning,
-				"semantic", true, "index loop replaceable by a range-based for"},
+				"semantic", true, false, "index loop replaceable by a range-based for"},
 			{RuleId::ModernizeLoopConvert, "cpp/modernize-loop-convert", "cpp", Severity::Warning,
-				"semantic", true, "iterator loop replaceable by a range-based for"},
+				"semantic", true, false, "iterator loop replaceable by a range-based for"},
 			{RuleId::IncludeWhatYouUse, "cpp/include-what-you-use", "cpp", Severity::Warning,
-				"semantic", false, "name used from a header that is only included transitively"},
+				"semantic", false, false, "name used from a header that is only included transitively"},
 			{RuleId::ModernizeFinal, "cpp/modernize-final", "cpp", Severity::Warning, "semantic",
-				true, "class or virtual function that nothing can derive from or override"},
+				true, false, "class or virtual function that nothing can derive from or override"},
 			{RuleId::ModernizeConst, "cpp/modernize-const", "cpp", Severity::Warning, "semantic",
-				true, "local variable that is never modified and could be const"},
+				true, false, "local variable that is never modified and could be const"},
 			{RuleId::ModernizeConstexpr, "cpp/modernize-constexpr", "cpp", Severity::Warning,
-				"semantic", true, "variable or function that could be constexpr"},
+				"semantic", true, false, "variable or function that could be constexpr"},
 			{RuleId::ApiVirtualDestructor, "api/virtual-destructor", "api", Severity::Warning,
-				"semantic", true, "polymorphic class whose destructor is not virtual"},
+				"semantic", true, true, "polymorphic class whose destructor is not virtual"},
 			{RuleId::ApiMissingNodiscard, "api/missing-nodiscard", "api", Severity::Warning,
-				"semantic", true, "function whose resource-like result should be [[nodiscard]]"},
+				"semantic", true, false, "function whose resource-like result should be [[nodiscard]]"},
 			{RuleId::ApiPassByValue, "api/pass-by-value", "api", Severity::Warning, "semantic",
-				true, "const reference parameter that is copied and could be taken by value"},
+				true, false, "const reference parameter that is copied and could be taken by value"},
 			{RuleId::ApiPassByConstReference, "api/pass-by-const-reference", "api",
-				Severity::Warning, "semantic", true,
+				Severity::Warning, "semantic", true, false,
 				"expensive parameter copied by value but only read"},
 			{RuleId::ApiConstCorrectness, "api/const-correctness", "api", Severity::Warning,
-				"semantic", true, "member function or reference parameter that could be const"},
+				"semantic", true, false, "member function or reference parameter that could be const"},
 			{RuleId::ApiUnsafeDowncast, "api/unsafe-downcast", "api", Severity::Warning,
-				"semantic", false, "static_cast downcast without a runtime check"},
-			{RuleId::ApiSlicing, "api/slicing", "api", Severity::Warning, "semantic", false,
+				"semantic", false, false, "static_cast downcast without a runtime check"},
+			{RuleId::ApiSlicing, "api/slicing", "api", Severity::Warning, "semantic", false, false,
 				"derived object stored or returned by value as its base"},
 			{RuleId::ApiImplicitConversion, "api/implicit-conversion", "api", Severity::Warning,
-				"semantic", false,
+				"semantic", false, false,
 				"implicit conversion operator that allows accidental conversions"},
 			{RuleId::ApiExplicitConstructor, "api/explicit-constructor", "api", Severity::Warning,
-				"semantic", true, "constructor callable with one argument that is not explicit"},
+				"semantic", true, false, "constructor callable with one argument that is not explicit"},
 			{RuleId::ApiOverloadHiding, "api/overload-hiding", "api", Severity::Warning,
-				"semantic", true, "derived function that hides the virtual overloads of a base"},
+				"semantic", true, true, "derived function that hides the virtual overloads of a base"},
 			{RuleId::ApiVirtualCallInConstructor, "api/virtual-call-in-constructor", "api",
-				Severity::Warning, "semantic", false,
+				Severity::Warning, "semantic", false, false,
 				"virtual call in a constructor or destructor"},
 			{RuleId::DesignatedInitOrder, "cpp/designated-init-order", "cpp", Severity::Warning,
-				"semantic", true, "designated initializers out of member declaration order"},
+				"semantic", true, true, "designated initializers out of member declaration order"},
 			{RuleId::CallArgumentCount, "cpp/call-argument-count", "cpp", Severity::Error,
-				"semantic", false, "function call with an incorrect number of arguments"},
+				"semantic", false, true, "function call with an incorrect number of arguments"},
 			{RuleId::CallArgumentType, "cpp/call-argument-type", "cpp", Severity::Error,
-				"semantic", false, "function argument without a valid implicit conversion"},
+				"semantic", false, true, "function argument without a valid implicit conversion"},
 			{RuleId::TemplateSubstitution, "cpp/template-substitution", "cpp", Severity::Error,
-				"semantic", false, "proven template instantiation failures or no viable local overload"},
+				"semantic", false, true, "proven template instantiation failures or no viable local overload"},
 			{RuleId::DotOnPointer, "cpp/dot-on-pointer", "cpp", Severity::Error,
-				"semantic", false, "member accessed with '.' on a pointer (use '->')"},
+				"semantic", false, true, "member accessed with '.' on a pointer (use '->')"},
 			{RuleId::InaccessibleMember, "cpp/access-control", "cpp", Severity::Error,
-				"semantic", false, "member access is not permitted by its access level"},
+				"semantic", false, true, "member access is not permitted by its access level"},
 			{RuleId::ConflictingDeclaration, "cpp/conflicting-declaration", "cpp", Severity::Error,
-				"semantic", false, "variable redeclared with an incompatible declaration"},
+				"semantic", false, true, "variable redeclared with an incompatible declaration"},
 			{RuleId::UndeclaredType, "cpp/undeclared-type", "cpp", Severity::Error,
-				"semantic", false, "unknown type name in a declaration"},
+				"semantic", false, true, "unknown type name in a declaration"},
 			{RuleId::UnreachableCode, "cpp/unreachable-code", "cpp", Severity::Warning,
-				"semantic", false, "statement that cannot be reached"},
+				"semantic", false, true, "statement that cannot be reached"},
 			{RuleId::MissingReturn, "cpp/missing-return", "cpp", Severity::Error,
-				"semantic", false, "non-void function can fall off the end"},
+				"semantic", false, true, "non-void function can fall off the end"},
 			{RuleId::ReturnType, "cpp/return-type", "cpp", Severity::Error,
-				"semantic", false, "return incompatible with the function return type"},
+				"semantic", false, true, "return incompatible with the function return type"},
 			{RuleId::NoIntegerToPointer, "cpp/no-integer-to-pointer", "cpp", Severity::Error,
-				"semantic", false, "non-zero integer constant used as a pointer"},
+				"semantic", false, true, "non-zero integer constant used as a pointer"},
 			{RuleId::DocRequireComment, "doc/require-comment", "doc", Severity::Warning,
-				"semantic", true,
+				"semantic", true, false,
 				"public class, enum or function without a documentation comment (opt-in)"},
 			{RuleId::DocDoxygenStyle, "doc/doxygen-style", "doc", Severity::Warning, "semantic",
-				true,
+				true, false,
 				"Doxygen comment that breaks good practice: brief, @param, @tparam, @return, "
 					"@throws, style (opt-in)"},
 			{RuleId::ConceptRecursion, "cpp/concept-recursive", "cpp", Severity::Error,
-				"semantic", false, "concept that refers to itself in its own definition"},
+				"semantic", false, true, "concept that refers to itself in its own definition"},
 			{RuleId::ConceptConstrained, "cpp/concept-constrained", "cpp", Severity::Error,
-				"semantic", false, "concept definition with a requires-clause or constrained parameters"},
+				"semantic", false, true, "concept definition with a requires-clause or constrained parameters"},
 			{RuleId::ConceptPlacement, "cpp/concept-placement", "cpp", Severity::Error,
-				"semantic", false, "concept defined outside namespace scope"},
+				"semantic", false, true, "concept defined outside namespace scope"},
 			{RuleId::ConceptSpecialization, "cpp/concept-specialization", "cpp", Severity::Error,
-				"semantic", false, "concept that is explicitly specialized or instantiated"},
+				"semantic", false, true, "concept that is explicitly specialized or instantiated"},
 			{RuleId::RequiresForm, "cpp/requires-form", "cpp", Severity::Error,
-				"semantic", false, "call with template arguments in a requires-clause without parentheses"},
+				"semantic", false, true, "call with template arguments in a requires-clause without parentheses"},
 			{RuleId::RequiresParameter, "cpp/requires-parameter", "cpp", Severity::Error,
-				"semantic", false, "requires-expression parameter with a default or trailing ellipsis"},
+				"semantic", false, true, "requires-expression parameter with a default or trailing ellipsis"},
 			{RuleId::ConceptArity, "cpp/concept-arity", "cpp", Severity::Error,
-				"semantic", false, "concept-id used with the wrong number of arguments"},
+				"semantic", false, true, "concept-id used with the wrong number of arguments"},
 			{RuleId::RequiresValidity, "cpp/requires-unknown-type", "cpp", Severity::Error,
-				"semantic", false, "type requirement naming an unknown type outside templates"},
+				"semantic", false, true, "type requirement naming an unknown type outside templates"},
 			{RuleId::ConceptRedeclaration, "cpp/concept-redeclaration", "cpp", Severity::Warning,
-				"semantic", false, "constrained redeclaration with a different constraint spelling"},
+				"semantic", false, true, "constrained redeclaration with a different constraint spelling"},
 			{RuleId::ModuleStructure, "cpp/module-structure", "cpp", Severity::Error, "syntactic",
-				false, "module unit that breaks the structural rules of C++20 modules"},
+				false, true, "module unit that breaks the structural rules of C++20 modules"},
 			{RuleId::ModuleImportCycle, "cpp/module-import-cycle", "cpp", Severity::Error, "project",
-				false, "import that leads back to the importing module unit"},
+				false, true, "import that leads back to the importing module unit"},
 			{RuleId::ModuleDuplicateInterface, "cpp/module-duplicate-interface", "cpp",
-				Severity::Error, "project", false,
+				Severity::Error, "project", false, true,
 				"module whose primary interface unit is declared in more than one file"},
 			{RuleId::ModulePartitionExport, "cpp/module-partition-export", "cpp",
-				Severity::Warning, "project", false,
+				Severity::Warning, "project", false, true,
 				"interface partition that the primary interface does not export"},
 			{RuleId::ModuleUnresolvedImport, "cpp/module-unresolved-import", "cpp",
-				Severity::Error, "project", false,
+				Severity::Error, "project", false, false,
 				"import of a module that no analyzed file provides"},
 			{RuleId::ConstMemberModification, "cpp/const-member-modification", "cpp", Severity::Error,
-				"semantic", false, "assignment modifies a member through a const member function"},
+				"semantic", false, true, "assignment modifies a member through a const member function"},
 		};
 		return catalog;
 	}
@@ -1089,6 +1089,63 @@ namespace heimdall
 		const auto tokens     = Lexer(source).Lex();
 		const auto directives = Preprocessor().Process(source).directives;
 		return AnalyzeImpl(source, tokens, directives);
+	}
+
+	std::uint64_t RuleEngine::Fingerprint() const noexcept
+	{
+		std::uint64_t h = 14695981039346656037ULL;
+		const auto mix = [&h](std::uint64_t v) noexcept
+		{
+			h ^= v;
+			h *= 1099511628211ULL;
+		};
+		const auto mixStr = [&mix](std::string_view s) noexcept
+		{
+			mix(s.size());
+			for (const char c : s)
+			{
+				mix(static_cast<unsigned char>(c));
+			}
+		};
+
+		mix(m_options.null_macro ? 1 : 0);
+		mix(m_options.trailing_whitespace ? 1 : 0);
+		mix(m_options.final_newline ? 1 : 0);
+		mix(m_options.empty_catch ? 1 : 0);
+		mix(m_options.duplicate_include ? 1 : 0);
+		mix(m_options.legacy_typedef ? 1 : 0);
+		mix(m_options.todo_comment ? 1 : 0);
+		mix(m_options.magic_numbers ? 1 : 0);
+		mix(static_cast<std::uint64_t>(m_options.constant_name_casing));
+		mix(m_options.modernize_emplace ? 1 : 0);
+		mix(m_options.modernize_make_unique ? 1 : 0);
+		mix(m_options.modernize_make_shared ? 1 : 0);
+		mix(m_options.modernize_smart_ptr ? 1 : 0);
+		mix(m_options.no_new_delete ? 1 : 0);
+		mix(m_options.modernize_structured_bindings ? 1 : 0);
+		mix(m_options.modernize_algorithms ? 1 : 0);
+		mix(m_options.sort_includes ? 1 : 0);
+		mix(m_options.honor_suppressions ? 1 : 0);
+		mix(m_options.include_case_insensitive ? 1 : 0);
+		mix(static_cast<std::uint64_t>(m_options.doc_scope));
+		mix(m_options.macro_max_include_depth);
+		mix(m_options.macro_max_macros);
+		mixStr(m_options.main_file_name);
+		mix(m_options.include_order.size());
+		for (const auto group : m_options.include_order)
+		{
+			mix(static_cast<std::uint64_t>(group));
+		}
+
+		mix(m_options.overrides.size());
+		for (const auto& ov : m_options.overrides)
+		{
+			mixStr(ov.code);
+			mix(ov.enabled ? 1 : 0);
+			mix(static_cast<std::uint64_t>(ov.severity));
+		}
+
+		return h;
 	}
 
 	std::vector<Diagnostic> RuleEngine::Analyze(const ParseTree& tree) const
@@ -1453,15 +1510,34 @@ namespace heimdall
 		const std::vector<Token>& tokens,
 		const std::vector<PreprocessorDirective>& directives) const
 	{
-		std::vector<Diagnostic> diagnostics;
 		LineTable lines;
 		lines.Build(source);
+		const RegionSpan full
+		{
+			0, source.size(), 0, tokens.size(), true
+		};
+		auto diagnostics = AnalyzeRawRegion(source, tokens, directives, lines, full);
+		return ApplyPolicy(std::move(diagnostics), source, tokens);
+	}
+
+	std::vector<Diagnostic> RuleEngine::AnalyzeRawRegion(
+		std::string_view source,
+		const std::vector<Token>& tokens,
+		const std::vector<PreprocessorDirective>& directives,
+		const LineTable& lines,
+		const RegionSpan& span,
+		std::size_t* outLastIncludeEnd) const
+	{
+		std::vector<Diagnostic> diagnostics;
+		const std::size_t firstToken = std::min(span.firstToken, tokens.size());
+		const std::size_t endToken   = std::min(span.endToken, tokens.size());
 
 		if (RuleEnabled("cpp/no-null", m_options.null_macro))
 		{
 			std::size_t directive_cursor = 0;
-			for (const auto& token : tokens)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
+				const auto& token = tokens[i];
 				if (token.kind != TokenKind::Identifier ||
 					IsInDirective(token.offset, directives, directive_cursor))
 				{
@@ -1481,7 +1557,17 @@ namespace heimdall
 
 		if (RuleEnabled("format/no-trailing-whitespace", m_options.trailing_whitespace))
 		{
+			const auto& lineStarts = lines.LineStarts();
 			std::size_t line_start = 0;
+			if (!lineStarts.empty() && span.byteBegin > 0)
+			{
+				const auto it = std::upper_bound(lineStarts.begin(), lineStarts.end(), span.byteBegin);
+				if (it != lineStarts.begin())
+				{
+					line_start = *std::prev(it);
+				}
+			}
+
 			while (line_start < source.size())
 			{
 				std::size_t line_end = source.find('\n', line_start);
@@ -1490,33 +1576,45 @@ namespace heimdall
 					line_end = source.size();
 				}
 
-				std::size_t content_end = line_end;
-				if (content_end > line_start && source[content_end - 1] == '\r')
+				const bool inRegion = (line_end >= span.byteBegin && line_end < span.byteEnd) ||
+					(line_end == source.size() && span.byteEnd == source.size() &&
+					line_end >= span.byteBegin);
+				if (inRegion)
 				{
-					--content_end;
+					std::size_t content_end = line_end;
+					if (content_end > line_start && source[content_end - 1] == '\r')
+					{
+						--content_end;
+					}
+
+					std::size_t trim_end = content_end;
+					while (trim_end > line_start &&
+						(source[trim_end - 1] == ' ' || source[trim_end - 1] == '\t'))
+					{
+						--trim_end;
+					}
+
+					if (trim_end < content_end)
+					{
+						const auto position = lines.Lookup(trim_end);
+						diagnostics.push_back(MakeDiagnostic(
+							RuleId::TrailingWhitespace, "format/no-trailing-whitespace",
+							"trailing whitespace", trim_end, content_end - trim_end, position,
+							{trim_end, content_end - trim_end, ""}));
+					}
 				}
 
-				std::size_t trim_end = content_end;
-				while (trim_end > line_start &&
-					(source[trim_end - 1] == ' ' || source[trim_end - 1] == '\t'))
+				if (line_end >= span.byteEnd || line_end == source.size())
 				{
-					--trim_end;
+					break;
 				}
 
-				if (trim_end < content_end)
-				{
-					const auto position = lines.Lookup(trim_end);
-					diagnostics.push_back(MakeDiagnostic(
-						RuleId::TrailingWhitespace, "format/no-trailing-whitespace",
-						"trailing whitespace", trim_end, content_end - trim_end, position,
-						{trim_end, content_end - trim_end, ""}));
-				}
-
-				line_start = line_end == source.size() ? source.size() : line_end + 1;
+				line_start = line_end + 1;
 			}
 		}
 
-		if (RuleEnabled("format/require-final-newline", m_options.final_newline) &&
+		if (span.runFileGlobal &&
+			RuleEnabled("format/require-final-newline", m_options.final_newline) &&
 			!source.empty() && source.back() != '\n')
 		{
 			const auto position = lines.Lookup(source.size());
@@ -1529,8 +1627,9 @@ namespace heimdall
 
 		if (RuleEnabled("cpp/no-todo", m_options.todo_comment))
 		{
-			for (const auto& token : tokens)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
+				const auto& token = tokens[i];
 				if (token.kind != TokenKind::LineComment && token.kind != TokenKind::BlockComment)
 				{
 					continue;
@@ -1554,7 +1653,7 @@ namespace heimdall
 		if (RuleEnabled("cpp/no-magic-numbers", m_options.magic_numbers))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				const auto& token = tokens[i];
 				if (token.kind != TokenKind::Number ||
@@ -1605,40 +1704,43 @@ namespace heimdall
 				diagnostics.push_back(std::move(diagnostic));
 			};
 
-			for (const auto& directive : directives)
+			if (span.runFileGlobal)
 			{
-				if (directive.kind != DirectiveKind::Define ||!directive.active)
+				for (const auto& directive : directives)
 				{
-					continue;
-				}
+					if (directive.kind != DirectiveKind::Define ||!directive.active)
+					{
+						continue;
+					}
 
-				const auto text   = source.substr(directive.offset, directive.length);
-				const auto define = text.find("define");
-				if (define == std::string_view::npos)
-				{
-					continue;
-				}
+					const auto text   = source.substr(directive.offset, directive.length);
+					const auto define = text.find("define");
+					if (define == std::string_view::npos)
+					{
+						continue;
+					}
 
-				auto begin = define + 6;
-				while (begin < text.size() && std::isspace(static_cast<unsigned char>(text[begin])))
-				{
-					++begin;
-				}
+					auto begin = define + 6;
+					while (begin < text.size() && std::isspace(static_cast<unsigned char>(text[begin])))
+					{
+						++begin;
+					}
 
-				auto end = begin;
-				while (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) ||
-					text[end] == '_'))
-				{
-					++end;
-				}
+					auto end = begin;
+					while (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) ||
+						text[end] == '_'))
+					{
+						++end;
+					}
 
-				if (end > begin)
-				{
-					report(directive.offset + begin, end - begin, text.substr(begin, end - begin));
+					if (end > begin)
+					{
+						report(directive.offset + begin, end - begin, text.substr(begin, end - begin));
+					}
 				}
 			}
 
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				if (tokens[i].kind != TokenKind::Identifier ||
 					IsInDirective(tokens[i].offset, directives, directive_cursor))
@@ -1783,7 +1885,7 @@ namespace heimdall
 		if (RuleEnabled("cpp/no-empty-catch", m_options.empty_catch))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				const auto& token = tokens[i];
 				if (token.kind != TokenKind::Identifier ||
@@ -1870,7 +1972,7 @@ namespace heimdall
 			}
 		}
 
-		if (RuleEnabled("cpp/no-duplicate-include", m_options.duplicate_include))
+		if (span.runFileGlobal && RuleEnabled("cpp/no-duplicate-include", m_options.duplicate_include))
 		{
 			// Only includes outside any conditional block are compared: the
 			// same header in different #ifdef branches is usually intentional.
@@ -1927,7 +2029,7 @@ namespace heimdall
 		if (RuleEnabled("cpp/modernize-using", m_options.legacy_typedef))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				const auto& token = tokens[i];
 				if (token.kind != TokenKind::Identifier ||
@@ -2102,7 +2204,7 @@ namespace heimdall
 					continue;
 				}
 
-				for (std::size_t i = 0; i < tokens.size(); ++i)
+				for (std::size_t i = firstToken; i < endToken; ++i)
 				{
 					if (!IsWord(source, tokens[i], factory.smart) ||
 						IsInDirective(tokens[i].offset, directives, directive_cursor))
@@ -2276,7 +2378,7 @@ namespace heimdall
 		if (RuleEnabled("cpp/modernize-smart-ptr", m_options.modernize_smart_ptr))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				if (!IsWord(source, tokens[i], "reset") ||
 					IsInDirective(tokens[i].offset, directives, directive_cursor))
@@ -2509,7 +2611,7 @@ namespace heimdall
 		if (RuleEnabled("cpp/no-new-delete", m_options.no_new_delete))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				const auto& token = tokens[i];
 				const bool is_new =
@@ -2589,7 +2691,7 @@ namespace heimdall
 		if (RuleEnabled("cpp/modernize-emplace", m_options.modernize_emplace))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				if (tokens[i].kind != TokenKind::Punctuation ||
 					IsInDirective(tokens[i].offset, directives, directive_cursor))
@@ -2772,7 +2874,7 @@ namespace heimdall
 			m_options.modernize_structured_bindings))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				// `std::tie(a, b) = expr;` -> `auto [a, b] = expr;`.
 				if (!IsWord(source, tokens[i], "tie") ||
@@ -2905,6 +3007,7 @@ namespace heimdall
 
 			// Repeated `.first` / `.second` on the same object: suggest one
 			// decomposition. Reported once per object, on the second access.
+			if (span.runFileGlobal)
 			{
 				std::unordered_map<std::string_view, bool> saw_first;
 				std::unordered_map<std::string_view, bool> saw_second;
@@ -2975,7 +3078,7 @@ namespace heimdall
 		if (RuleEnabled("cpp/modernize-algorithms", m_options.modernize_algorithms))
 		{
 			std::size_t directive_cursor = 0;
-			for (std::size_t i = 0; i < tokens.size(); ++i)
+			for (std::size_t i = firstToken; i < endToken; ++i)
 			{
 				if (!IsWord(source, tokens[i], "for") ||
 					IsInDirective(tokens[i].offset, directives, directive_cursor))
@@ -3186,8 +3289,22 @@ namespace heimdall
 			}
 		}
 
-		if (RuleEnabled("cpp/sort-includes", m_options.sort_includes))
+		if (span.runFileGlobal && RuleEnabled("cpp/sort-includes", m_options.sort_includes))
 		{
+			std::size_t maxIncludeEnd = 0;
+			for (const auto& directive : directives)
+			{
+				if (directive.kind == DirectiveKind::Include)
+				{
+					maxIncludeEnd = std::max(maxIncludeEnd, directive.offset + directive.length);
+				}
+			}
+
+			if (outLastIncludeEnd != nullptr)
+			{
+				*outLastIncludeEnd = maxIncludeEnd;
+			}
+
 			for (auto& fix : SortIncludeSections(source, directives, m_options.include_order,
 				m_options.include_case_insensitive, m_options.main_file_name))
 			{
@@ -3201,19 +3318,28 @@ namespace heimdall
 					lines.Lookup(fix.offset), {fix.offset, fix.length, std::move(fix.replacement)}));
 			}
 		}
+		else if (outLastIncludeEnd != nullptr)
+		{
+			std::size_t maxIncludeEnd = 0;
+			for (const auto& directive : directives)
+			{
+				if (directive.kind == DirectiveKind::Include)
+				{
+					maxIncludeEnd = std::max(maxIncludeEnd, directive.offset + directive.length);
+				}
+			}
 
-		return ApplyPolicy(std::move(diagnostics), source, tokens);
+			*outLastIncludeEnd = maxIncludeEnd;
+		}
+
+		return diagnostics;
 	}
 
-	std::vector<Diagnostic> RuleEngine::ApplyPolicy(
+	std::vector<Diagnostic> RuleEngine::ApplyPolicyWithSuppressions(
 		std::vector<Diagnostic> diagnostics,
-		std::string_view source,
-		const std::vector<Token>& tokens) const
+		std::span<const CachedSuppression> suppressions) const
 	{
-		LineTable lines;
-		lines.Build(source);
-
-		std::sort(diagnostics.begin(), diagnostics.end(),
+		std::stable_sort(diagnostics.begin(), diagnostics.end(),
 			[](const Diagnostic& a, const Diagnostic& b)
 			{
 				return a.offset < b.offset;
@@ -3245,13 +3371,13 @@ namespace heimdall
 
 				return false;
 			});
-		if (m_options.honor_suppressions && !diagnostics.empty())
+		if (m_options.honor_suppressions && !diagnostics.empty() && !suppressions.empty())
 		{
-			const auto suppressions = FindSuppressions(source, tokens, lines);
 			std::erase_if(diagnostics,[&suppressions](const Diagnostic& diagnostic)
 				{
 					return std::any_of(
-					suppressions.begin(), suppressions.end(),[&diagnostic](const Suppression& s)
+					suppressions.begin(), suppressions.end(),
+					[&diagnostic](const CachedSuppression& s)
 					{
 						return s.line == diagnostic.line &&
 						(s.codes.empty() || Suppresses(s.codes, diagnostic.code));
@@ -3260,6 +3386,513 @@ namespace heimdall
 		}
 
 		return diagnostics;
+	}
+
+	std::vector<Diagnostic> RuleEngine::ApplyPolicy(
+		std::vector<Diagnostic> diagnostics,
+		std::string_view source,
+		const std::vector<Token>& tokens) const
+	{
+		std::vector<CachedSuppression> ownedSuppressions;
+		if (m_options.honor_suppressions && !diagnostics.empty())
+		{
+			LineTable lines;
+			lines.Build(source);
+			const auto suppressions = FindSuppressions(source, tokens, lines);
+			ownedSuppressions.reserve(suppressions.size());
+			for (const auto& s : suppressions)
+			{
+				ownedSuppressions.push_back({s.line, std::string(s.codes)});
+			}
+		}
+
+		return ApplyPolicyWithSuppressions(std::move(diagnostics), ownedSuppressions);
+	}
+
+	std::vector<Diagnostic> RuleEngine::AnalyzeIncremental(
+		const ParseTree& tree,
+		const ParseReuse* reuse,
+		RuleDiagnosticCache& cache,
+		std::stop_token stop) const
+	{
+		const auto source      = tree.Source();
+		const auto& tokens     = tree.Tokens();
+		const auto& directives = tree.Directives();
+		const auto& items      = tree.Items();
+		const std::uint64_t fp = Fingerprint();
+
+		LineTable lines;
+		lines.Build(source);
+
+		const auto buildRegionSpans = [&]()
+		{
+			std::vector<RegionSpan> itemSpans(items.size());
+			for (std::size_t i = 0; i < items.size(); ++i)
+			{
+				const std::size_t ft = std::min<std::size_t>(items[i].first_token, tokens.size());
+				const std::size_t et = std::min<std::size_t>(items[i].token_end, tokens.size());
+				const std::size_t bb = ft < tokens.size() ? tokens[ft].offset : source.size();
+				const std::size_t be = (et > ft && et <= tokens.size())
+				? tokens[et - 1].offset + tokens[et - 1].length
+				: bb;
+				itemSpans[i] = {bb, be, ft, et, false};
+			}
+
+			std::vector<RegionSpan> gapSpans(items.size() + 1);
+			for (std::size_t g = 0; g <= items.size(); ++g)
+			{
+				const std::size_t bb = (g == 0) ? 0 : itemSpans[g - 1].byteEnd;
+				const std::size_t be = (g == items.size()) ? source.size() : itemSpans[g].byteBegin;
+				const std::size_t ft = (g == 0) ? 0 : items[g - 1].token_end;
+				const std::size_t et = (g == items.size()) ? tokens.size() : items[g].first_token;
+				gapSpans[g]          = {bb, be, ft, et, false};
+			}
+
+			return std::pair {std::move(itemSpans), std::move(gapSpans)};
+		};
+
+		const auto collectRegionSuppressions = [&](std::size_t ft, std::size_t et)
+		{
+			std::vector<CachedSuppression> out;
+			if (!m_options.honor_suppressions || ft >= et || ft >= tokens.size())
+			{
+				return out;
+			}
+
+			const std::size_t clampedEt = std::min(et, tokens.size());
+			std::vector<Token> slice(
+				tokens.begin() + static_cast<std::ptrdiff_t>(ft),
+				tokens.begin() + static_cast<std::ptrdiff_t>(clampedEt));
+			const auto found = FindSuppressions(source, slice, lines);
+			out.reserve(found.size());
+			for (const auto& s : found)
+			{
+				out.push_back({s.line, std::string(s.codes)});
+			}
+
+			return out;
+		};
+
+		const auto shiftDiagnostics = [](
+			std::vector<Diagnostic>& diags,
+			std::ptrdiff_t deltaBytes,
+			std::int32_t deltaLines)
+		{
+			for (auto& d : diags)
+			{
+				d.offset = static_cast<std::size_t>(
+					static_cast<std::ptrdiff_t>(d.offset) + deltaBytes);
+				d.line = static_cast<std::uint32_t>(
+					static_cast<std::int32_t>(d.line) + deltaLines);
+				if (d.has_fix)
+				{
+					d.fix.offset = static_cast<std::size_t>(
+						static_cast<std::ptrdiff_t>(d.fix.offset) + deltaBytes);
+				}
+
+				if (d.has_related_information)
+				{
+					d.related_offset = static_cast<std::size_t>(
+						static_cast<std::ptrdiff_t>(d.related_offset) + deltaBytes);
+				}
+			}
+		};
+
+		auto[itemSpans, gapSpans] = buildRegionSpans();
+
+		const bool canReuse = cache.valid &&
+			reuse != nullptr &&
+			reuse->previous != nullptr &&
+			reuse->directivesUnchanged &&
+			cache.ruleOptionsFingerprint == fp &&
+			!cache.lineStarts.empty();
+
+		RuleDiagnosticCache nextCache;
+		nextCache.ruleOptionsFingerprint = fp;
+		nextCache.lineCount              = static_cast<std::uint32_t>(lines.LineCount());
+		nextCache.lineStarts             = lines.LineStarts();
+		nextCache.lastIncludeEnd         = cache.lastIncludeEnd;
+		nextCache.items.resize(items.size());
+		nextCache.gaps.resize(items.size() + 1);
+
+		if (!canReuse)
+		{
+			std::size_t lastIncludeEnd = 0;
+			const RegionSpan globalOnly
+			{
+				0, 0, 0, 0, true
+			};
+			// Run file-global rules once (without duplicating local token/line passes).
+			// We pass a zero byte/token range with runFileGlobal=true, which runs
+			// require-final-newline, #define constant-naming, no-duplicate-include,
+			// sort-includes, and structured-bindings Part B.
+			nextCache.fileGlobalRawDiagnostics = AnalyzeRawRegion(
+				source, tokens, directives, lines, globalOnly, &lastIncludeEnd);
+			nextCache.lastIncludeEnd = lastIncludeEnd;
+
+			for (std::size_t i = 0; i < items.size(); ++i)
+			{
+				if (stop.stop_requested())
+				{
+					cache.valid = false;
+					return {};
+				}
+
+				const auto& span   = itemSpans[i];
+				auto& dst          = nextCache.items[i];
+				dst.startOffset    = static_cast<std::uint32_t>(span.byteBegin);
+				dst.endOffset      = static_cast<std::uint32_t>(span.byteEnd);
+				dst.startLine      = lines.Lookup(span.byteBegin).line;
+				dst.endLine        = lines.Lookup(span.byteEnd).line;
+				dst.rawDiagnostics = AnalyzeRawRegion(source, tokens, directives, lines, span);
+				dst.suppressions   = collectRegionSuppressions(span.firstToken, span.endToken);
+			}
+
+			for (std::size_t g = 0; g <= items.size(); ++g)
+			{
+				if (stop.stop_requested())
+				{
+					cache.valid = false;
+					return {};
+				}
+
+				const auto& span   = gapSpans[g];
+				auto& dst          = nextCache.gaps[g];
+				dst.startOffset    = static_cast<std::uint32_t>(span.byteBegin);
+				dst.endOffset      = static_cast<std::uint32_t>(span.byteEnd);
+				dst.startLine      = lines.Lookup(span.byteBegin).line;
+				dst.endLine        = lines.Lookup(span.byteEnd).line;
+				dst.rawDiagnostics = AnalyzeRawRegion(source, tokens, directives, lines, span);
+				dst.suppressions   = collectRegionSuppressions(span.firstToken, span.endToken);
+			}
+		}
+		else
+		{
+			// Expand the edit to full lines in the old coordinate space so any
+			// trailing item on the same line as the edit has its column recomputed.
+			const auto& prevStarts       = cache.lineStarts;
+			const std::size_t editStart  = reuse->offset;
+			const std::size_t editOldEnd = reuse->offset + reuse->old_length;
+			auto startIt                 = std::upper_bound(prevStarts.begin(), prevStarts.end(), editStart);
+			const std::size_t dirtyOldBegin = (startIt == prevStarts.begin())
+			? 0
+			: *std::prev(startIt);
+			auto endIt = std::upper_bound(prevStarts.begin(), prevStarts.end(), editOldEnd);
+			const std::size_t dirtyOldEnd = (endIt == prevStarts.end())
+			? std::numeric_limits<std::size_t>::max()
+			: *endIt;
+
+			const std::ptrdiff_t deltaBytes = static_cast<std::ptrdiff_t>(reuse->new_length) -
+				static_cast<std::ptrdiff_t>(reuse->old_length);
+			const std::int32_t deltaLines = static_cast<std::int32_t>(nextCache.lineCount) -
+				static_cast<std::int32_t>(cache.lineCount);
+
+			enum class ReuseKind : std::uint8_t
+			{
+				Dirty,
+				Prefix,
+				Suffix
+			};
+
+			std::vector<ReuseKind> itemReuse(items.size(), ReuseKind::Dirty);
+
+			for (std::size_t i = 0; i < items.size(); ++i)
+			{
+				if (stop.stop_requested())
+				{
+					cache.valid = false;
+					return {};
+				}
+
+				const std::uint32_t prevIdx = items[i].prev_item_index;
+				const auto& span            = itemSpans[i];
+				auto& dst                   = nextCache.items[i];
+				dst.startOffset             = static_cast<std::uint32_t>(span.byteBegin);
+				dst.endOffset               = static_cast<std::uint32_t>(span.byteEnd);
+				dst.startLine               = lines.Lookup(span.byteBegin).line;
+				dst.endLine                 = lines.Lookup(span.byteEnd).line;
+
+				if (prevIdx < cache.items.size())
+				{
+					const auto& prevItem = cache.items[prevIdx];
+					if (prevItem.endOffset <= dirtyOldBegin)
+					{
+						itemReuse[i]       = ReuseKind::Prefix;
+						dst.rawDiagnostics = prevItem.rawDiagnostics;
+						dst.suppressions   = prevItem.suppressions;
+						continue;
+					}
+
+					if (prevItem.startOffset >= dirtyOldEnd)
+					{
+						itemReuse[i]       = ReuseKind::Suffix;
+						dst.rawDiagnostics = prevItem.rawDiagnostics;
+						dst.suppressions   = prevItem.suppressions;
+						shiftDiagnostics(dst.rawDiagnostics, deltaBytes, deltaLines);
+						for (auto& s : dst.suppressions)
+						{
+							s.line = static_cast<std::uint32_t>(
+								static_cast<std::int32_t>(s.line) + deltaLines);
+						}
+
+						continue;
+					}
+				}
+
+				dst.rawDiagnostics = AnalyzeRawRegion(source, tokens, directives, lines, span);
+				dst.suppressions   = collectRegionSuppressions(span.firstToken, span.endToken);
+			}
+
+			for (std::size_t g = 0; g <= items.size(); ++g)
+			{
+				if (stop.stop_requested())
+				{
+					cache.valid = false;
+					return {};
+				}
+
+				const auto& span = gapSpans[g];
+				auto& dst        = nextCache.gaps[g];
+				dst.startOffset  = static_cast<std::uint32_t>(span.byteBegin);
+				dst.endOffset    = static_cast<std::uint32_t>(span.byteEnd);
+				dst.startLine    = lines.Lookup(span.byteBegin).line;
+				dst.endLine      = lines.Lookup(span.byteEnd).line;
+
+				bool reusedGap = false;
+				if (g == 0 && items.empty() && cache.gaps.size() == 1)
+				{
+					// Single-gap empty file: only reuse if edit didn't touch anything (not possible).
+				}
+				else if (g < items.size() && items[g].prev_item_index < cache.gaps.size() &&
+					itemReuse[g] == ReuseKind::Prefix &&
+					(g == 0 || itemReuse[g - 1] == ReuseKind::Prefix))
+				{
+					const std::size_t prevGapIdx = items[g].prev_item_index;
+					if (cache.gaps[prevGapIdx].endOffset <= dirtyOldBegin)
+					{
+						dst.rawDiagnostics = cache.gaps[prevGapIdx].rawDiagnostics;
+						dst.suppressions   = cache.gaps[prevGapIdx].suppressions;
+						reusedGap          = true;
+					}
+				}
+				else if (g == items.size() && !items.empty() &&
+					itemReuse[g - 1] == ReuseKind::Prefix &&
+					cache.gaps.back().endOffset <= dirtyOldBegin)
+				{
+					dst.rawDiagnostics = cache.gaps.back().rawDiagnostics;
+					dst.suppressions   = cache.gaps.back().suppressions;
+					reusedGap          = true;
+				}
+				else if (g < items.size() && items[g].prev_item_index < cache.gaps.size() &&
+					itemReuse[g] == ReuseKind::Suffix &&
+					(g == 0 || itemReuse[g - 1] == ReuseKind::Suffix))
+				{
+					const std::size_t prevGapIdx = items[g].prev_item_index;
+					if (cache.gaps[prevGapIdx].startOffset >= dirtyOldEnd)
+					{
+						dst.rawDiagnostics = cache.gaps[prevGapIdx].rawDiagnostics;
+						dst.suppressions   = cache.gaps[prevGapIdx].suppressions;
+						shiftDiagnostics(dst.rawDiagnostics, deltaBytes, deltaLines);
+						for (auto& s : dst.suppressions)
+						{
+							s.line = static_cast<std::uint32_t>(
+								static_cast<std::int32_t>(s.line) + deltaLines);
+						}
+
+						reusedGap = true;
+					}
+				}
+				else if (g == items.size() && !items.empty() &&
+					itemReuse[g - 1] == ReuseKind::Suffix &&
+					cache.gaps.back().startOffset >= dirtyOldEnd)
+				{
+					dst.rawDiagnostics = cache.gaps.back().rawDiagnostics;
+					dst.suppressions   = cache.gaps.back().suppressions;
+					shiftDiagnostics(dst.rawDiagnostics, deltaBytes, deltaLines);
+					for (auto& s : dst.suppressions)
+					{
+						s.line = static_cast<std::uint32_t>(
+							static_cast<std::int32_t>(s.line) + deltaLines);
+					}
+
+					reusedGap = true;
+				}
+
+				if (!reusedGap)
+				{
+					dst.rawDiagnostics = AnalyzeRawRegion(source, tokens, directives, lines, span);
+					dst.suppressions   = collectRegionSuppressions(span.firstToken, span.endToken);
+				}
+			}
+
+			// File-global rules: keep & shift directive-based ones, recheck EOF / sort-includes if touched.
+			const bool needSortIncludes = RuleEnabled("cpp/sort-includes", m_options.sort_includes) &&
+				dirtyOldBegin <= cache.lastIncludeEnd;
+			const bool needStructuredB = RuleEnabled("cpp/modernize-structured-bindings",
+				m_options.modernize_structured_bindings);
+
+			for (auto d : cache.fileGlobalRawDiagnostics)
+			{
+				if (d.rule == RuleId::MissingFinalNewline)
+				{
+					continue;
+				}
+
+				if (d.rule == RuleId::UnsortedIncludes && needSortIncludes)
+				{
+					continue;
+				}
+
+				if (d.rule == RuleId::ModernizeStructuredBindings && needStructuredB)
+				{
+					continue;
+				}
+
+				if (d.offset >= dirtyOldEnd)
+				{
+					std::vector<Diagnostic> single {std::move(d)};
+					shiftDiagnostics(single, deltaBytes, deltaLines);
+					nextCache.fileGlobalRawDiagnostics.push_back(std::move(single[0]));
+				}
+				else
+				{
+					nextCache.fileGlobalRawDiagnostics.push_back(std::move(d));
+				}
+			}
+
+			if (RuleEnabled("format/require-final-newline", m_options.final_newline) &&
+				!source.empty() && source.back() != '\n')
+			{
+				const auto position = lines.Lookup(source.size());
+				const bool crlf     = source.find("\r\n") != std::string_view::npos;
+				nextCache.fileGlobalRawDiagnostics.push_back(MakeDiagnostic(
+					RuleId::MissingFinalNewline, "format/require-final-newline",
+					"file must end with a newline", source.size(), 0, position,
+					{source.size(), 0, crlf ? "\r\n" : "\n"}));
+			}
+
+			if (needSortIncludes)
+			{
+				for (auto& fix : SortIncludeSections(source, directives, m_options.include_order,
+					m_options.include_case_insensitive, m_options.main_file_name))
+				{
+					if (!fix.misordered)
+					{
+						continue;
+					}
+
+					nextCache.fileGlobalRawDiagnostics.push_back(MakeDiagnostic(
+						RuleId::UnsortedIncludes, "cpp/sort-includes",
+						"includes are not in the configured order", fix.offset, fix.length,
+						lines.Lookup(fix.offset),
+						{fix.offset, fix.length, std::move(fix.replacement)}));
+				}
+			}
+
+			if (cache.lastIncludeEnd >= dirtyOldEnd)
+			{
+				nextCache.lastIncludeEnd = static_cast<std::size_t>(
+					static_cast<std::ptrdiff_t>(cache.lastIncludeEnd) + deltaBytes);
+			}
+
+			if (needStructuredB)
+			{
+				// Re-run only structured-bindings Part B via AnalyzeRawRegion? Actually Part B is
+				// opt-in; if enabled, run full global pass for it.
+				std::unordered_map<std::string_view, bool> saw_first;
+				std::unordered_map<std::string_view, bool> saw_second;
+				std::unordered_set<std::string_view> reported;
+				std::size_t cursor = 0;
+				for (std::size_t i = 0; i < tokens.size(); ++i)
+				{
+					if (tokens[i].kind != TokenKind::Punctuation ||
+						IsInDirective(tokens[i].offset, directives, cursor))
+					{
+						continue;
+					}
+
+					const auto access = source.substr(tokens[i].offset, tokens[i].length);
+					if (access != "." && access != "->")
+					{
+						continue;
+					}
+
+					const std::size_t member = NextSignificant(tokens, i + 1);
+					if (member >= tokens.size() || tokens[member].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					const auto member_name = source.substr(tokens[member].offset, tokens[member].length);
+					const bool is_first    = member_name == "first";
+					if (!is_first && member_name != "second")
+					{
+						continue;
+					}
+
+					const std::size_t object = PrevSignificant(tokens, i);
+					if (object >= tokens.size() || tokens[object].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					const auto name = source.substr(tokens[object].offset, tokens[object].length);
+					if (is_first)
+					{
+						saw_first[name] = true;
+					}
+					else
+					{
+						saw_second[name] = true;
+					}
+
+					if (saw_first.contains(name) && saw_second.contains(name) && !reported.contains(name))
+					{
+						reported.insert(name);
+						const std::size_t begin = tokens[object].offset;
+						const std::size_t end   = tokens[member].offset + tokens[member].length;
+						nextCache.fileGlobalRawDiagnostics.push_back(MakeDiagnostic(
+							RuleId::ModernizeStructuredBindings, "cpp/modernize-structured-bindings",
+							"member access to '" + std::string(name) +
+							".first/.second; consider a structured binding",
+							begin, end - begin, lines.Lookup(begin), {0, 0, std::string()}, false));
+					}
+				}
+			}
+		}
+
+		nextCache.valid = true;
+		cache           = std::move(nextCache);
+
+		std::vector<Diagnostic> allRaw = cache.fileGlobalRawDiagnostics;
+		std::vector<CachedSuppression> allSuppressions;
+		for (const auto& item : cache.items)
+		{
+			allRaw.insert(allRaw.end(), item.rawDiagnostics.begin(), item.rawDiagnostics.end());
+			allSuppressions.insert(allSuppressions.end(),
+				item.suppressions.begin(), item.suppressions.end());
+		}
+
+		for (const auto& gap : cache.gaps)
+		{
+			allRaw.insert(allRaw.end(), gap.rawDiagnostics.begin(), gap.rawDiagnostics.end());
+			allSuppressions.insert(allSuppressions.end(),
+				gap.suppressions.begin(), gap.suppressions.end());
+		}
+
+		if (RuleEnabled("cpp/module-structure", true))
+		{
+			const auto module = ExtractModuleUnit(tree);
+			for (const auto& problem : module.problems)
+			{
+				auto diagnostic = MakeDiagnostic(RuleId::ModuleStructure, "cpp/module-structure",
+					problem.message, problem.offset, problem.length, lines.Lookup(problem.offset), {}, false);
+				diagnostic.severity = Severity::Error;
+				allRaw.push_back(std::move(diagnostic));
+			}
+		}
+
+		return ApplyPolicyWithSuppressions(std::move(allRaw), allSuppressions);
 	}
 
 	std::string RuleEngine::ApplyFixes(

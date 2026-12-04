@@ -363,6 +363,16 @@ namespace heimdall
 		const CompileCommand* command,
 		const ParserOptions& options) const
 	{
+		return AnalyzeGccUnusedVariableWarnings(tree, command, options, nullptr, nullptr);
+	}
+
+	std::vector<SemanticDiagnostic> SemanticAnalyzer::AnalyzeGccUnusedVariableWarnings(
+		const ParseTree& tree,
+		const CompileCommand* command,
+		const ParserOptions& options,
+		const SemanticModel* prebuiltModel,
+		const TypeModel* prebuiltTypes) const
+	{
 		if (!options.gccWarningContext ||
 			(!options.warnUnusedVariable && !options.warnUnusedParameter &&
 			!options.warnUnusedFunction && !options.warnUnusedLabel &&
@@ -408,12 +418,42 @@ namespace heimdall
 		const auto& nodes = tree.NodesSoA();
 		LineTable line_table;
 		line_table.Build(tree.Source());
+		std::optional<SemanticModel> ownedModel;
+		std::optional<TypeModel> ownedTypes;
+		const auto getModel = [&]()->const SemanticModel &
+		{
+			if (prebuiltModel != nullptr)
+			{
+				return *prebuiltModel;
+			}
+
+			if (!ownedModel)
+			{
+				ownedModel.emplace(Binder::Bind(tree));
+			}
+
+			return *ownedModel;
+		};
+		const auto getTypes = [&]()->const TypeModel &
+		{
+			if (prebuiltTypes != nullptr)
+			{
+				return *prebuiltTypes;
+			}
+
+			if (!ownedTypes)
+			{
+				ownedTypes.emplace(Typer::Type(getModel()));
+			}
+
+			return *ownedTypes;
+		};
 		if (options.warnCharSubscripts || options.warnSignCompare ||
 			options.warnIntInBoolContext || options.warnBoolCompare || options.warnEnumCompare ||
 			options.warnTautologicalCompare || options.warnTypeLimits || options.warnFloatEqual)
 		{
-			const auto model = Binder::Bind(tree);
-			const auto types = Typer::Type(model);
+			const auto& model = getModel();
+			const auto& types = getTypes();
 			if (options.warnCharSubscripts)
 			{
 				for (std::size_t node = 0; node < nodes.size(); ++node)
@@ -2293,8 +2333,8 @@ namespace heimdall
 
 		if (options.warnUninitialized)
 		{
-			const auto model      = Binder::Bind(tree);
-			const auto types      = Typer::Type(model);
+			const auto& model     = getModel();
+			const auto& types     = getTypes();
 			const auto flow       = Flow::Build(types);
 			const auto& functions = flow.Functions();
 			const auto& blocks    = flow.Blocks();

@@ -85,32 +85,40 @@ namespace
         EXPECT_EQ(context.Snapshot().Metrics().type_count, 0);
     }
 
-    TEST(SemanticDispatchSpec, UnconfiguredSemanticRulesStayOffUntilExplicitlyEnabled)
+    TEST(SemanticDispatchSpec, DefaultEnabledSemanticRulesRunWithoutConfigAndOptInStayOff)
     {
         Workspace workspace;
-        const auto document = workspace.Open("opt-in.cpp",
+        const auto correctnessDoc = workspace.Open("default-error.cpp",
             std::make_shared<const std::string>("void f(int); void g() { f(); }\n"));
-        ASSERT_TRUE(document);
-        const AnalysisContext context(workspace.Snapshot(), *document);
+        ASSERT_TRUE(correctnessDoc);
+        const AnalysisContext correctnessContext(workspace.Snapshot(), *correctnessDoc);
 
-        const auto defaults = AnalysisFeatures::Diagnostics(context, RuleEngine {}, true);
+        const auto defaults = AnalysisFeatures::Diagnostics(correctnessContext, RuleEngine {}, true);
 
-        EXPECT_TRUE(defaults.empty());
-        EXPECT_EQ(context.Snapshot().Metrics().bind_count, 0);
-        EXPECT_EQ(context.Snapshot().Metrics().type_count, 0);
+        ASSERT_EQ(defaults.size(), 1);
+        EXPECT_EQ(defaults.front().code, "cpp/call-argument-count");
+        EXPECT_EQ(defaults.front().severity, Severity::Error);
 
-        RuleOptions options;
-        options.overrides.push_back({"cpp/call-argument-count", true, Severity::Error});
+        RuleOptions disabled;
+        disabled.overrides.push_back({"cpp/call-argument-count", false, Severity::Error});
 
-        const auto enabled = AnalysisFeatures::Diagnostics(context, RuleEngine(options), true);
+        EXPECT_TRUE(
+            AnalysisFeatures::Diagnostics(correctnessContext, RuleEngine(disabled), true).empty());
 
+        const auto optInDoc = workspace.Open("opt-in.cpp",
+            std::make_shared<const std::string>("int *p = 0;\n"));
+        ASSERT_TRUE(optInDoc);
+        const AnalysisContext optInContext(workspace.Snapshot(), *optInDoc);
+
+        EXPECT_TRUE(AnalysisFeatures::Diagnostics(optInContext, RuleEngine {}, true).empty());
+
+        RuleOptions enabledOptIn;
+        enabledOptIn.overrides.push_back({"cpp/no-zero-as-null", true, Severity::Warning});
+
+        const auto enabled =
+            AnalysisFeatures::Diagnostics(optInContext, RuleEngine(enabledOptIn), true);
         ASSERT_EQ(enabled.size(), 1);
-        EXPECT_EQ(enabled.front().code, "cpp/call-argument-count");
-        EXPECT_EQ(enabled.front().severity, Severity::Error);
-
-        options.overrides.push_back({"cpp/call-argument-count", false, Severity::Error});
-
-        EXPECT_TRUE(AnalysisFeatures::Diagnostics(context, RuleEngine(options), true).empty());
+        EXPECT_EQ(enabled.front().code, "cpp/no-zero-as-null");
     }
 
     TEST(SemanticDispatchSpec, EachNativeRuleRequestsOnlyItsModelDomain)

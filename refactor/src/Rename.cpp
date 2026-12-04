@@ -2263,7 +2263,14 @@ namespace heimdall
 			return std::unexpected(preview.error());
 		}
 
-		if (!tree->Directives().empty() ||!snapshot.Options(document).Macros().empty())
+		const auto targetKind = symbols.kind[refs->symbol];
+		const bool isLocalVariable =
+			targetKind == SymbolKind::Parameter ||
+			(targetKind == SymbolKind::Variable &&
+			model->Scopes().kind[symbols.scope[refs->symbol]] != ScopeKind::TranslationUnit &&
+			model->Scopes().kind[symbols.scope[refs->symbol]] != ScopeKind::Namespace);
+		if (!isLocalVariable &&
+			(!tree->Directives().empty() ||!snapshot.Options(document).Macros().empty()))
 		{
 			const auto verified = refactor_detail::VerifyPreprocessing(
 				snapshot, document, preview->front().source, stop);

@@ -498,6 +498,12 @@ namespace heimdall::cli
 				result.diagnostics =
 					heimdall::AnalysisFeatures::Diagnostics(analysis, rule_engine, true, context);
 				semantic = rule_engine.ApplyPolicy(std::move(semantic), *tree);
+				std::erase_if(semantic,[&](const heimdall::Diagnostic& diagnostic)
+					{
+						const auto* info = heimdall::FindRuleByCode(diagnostic.code);
+						return !rule_engine.Enabled(
+						diagnostic.code, info ? info->default_enabled : false);
+					});
 				result.diagnostics.insert(
 					result.diagnostics.end(), std::make_move_iterator(semantic.begin()),
 					std::make_move_iterator(semantic.end()));

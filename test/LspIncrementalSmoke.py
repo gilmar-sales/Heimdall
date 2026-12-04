@@ -120,6 +120,7 @@ for change_set in steps:
         "uri": fresh_uri, "languageId": "cpp", "version": version[0], "text": current}}})
     options = {"tabSize": 4, "insertSpaces": True}
     assert request("textDocument/formatting", {"textDocument": {"uri": edited_uri}, "options": options}) ==         request("textDocument/formatting", {"textDocument": {"uri": fresh_uri}, "options": options}),         f"formatting differs after {change_set}"
+    last_diagnostics(fresh_uri, 0.15)
     for pos in ({"line": 40 * 3, "character": 20}, {"line": 0, "character": 5}):
         a = request("textDocument/definition", {"textDocument": {"uri": edited_uri}, "position": pos})
         b = request("textDocument/definition", {"textDocument": {"uri": fresh_uri}, "position": pos})

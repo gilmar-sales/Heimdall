@@ -6,9 +6,9 @@
         "format/require-final-newline": "warning",
         "cpp/no-empty-catch": "warning",
         "cpp/no-duplicate-include": "warning",
-        "cpp/modernize-using": "warning",
-        "cpp/no-todo": "warning",
-        "cpp/no-magic-numbers": "warning"
+        "cpp/missing-return": "error",
+        "cpp/return-type": "error",
+        "cpp/dot-on-pointer": "error"
     },
     "suppressions": true,
     "include-order": {

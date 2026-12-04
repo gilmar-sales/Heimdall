@@ -112,7 +112,7 @@ namespace heimdall::detail
 			const auto& entry        = entries[i];
 			const auto* info         = FindRule(entry.id);
 			const bool documentation = std::holds_alternative<DocumentationRule>(entry.callback);
-			selected[i]              = info && engine.Enabled(info->code, false);
+			selected[i]              = info && engine.Enabled(info->code, info->default_enabled);
 			if (!selected[i])
 			{
 				continue;
@@ -169,7 +169,8 @@ namespace heimdall::detail
 				auto diagnostics = (*flow_rule)(*flow);
 				std::erase_if(diagnostics,[&](const Diagnostic& diagnostic)
 					{
-						return !engine.Enabled(diagnostic.code, false);
+						const auto* info = FindRuleByCode(diagnostic.code);
+						return !engine.Enabled(diagnostic.code, info ? info->default_enabled : false);
 					});
 				Append(local, std::move(diagnostics));
 			}

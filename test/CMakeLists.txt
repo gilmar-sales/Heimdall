@@ -83,6 +83,7 @@ add_executable(Tests_run
   src/IncludeAnalyzerSpec.cpp
   src/ProjectRulesSpec.cpp
   src/ParserTruncationSpec.cpp
+  src/IncrementalAnalysisSpec.cpp
   src/IncrementalParseSpec.cpp
   src/FileDiscoverySpec.cpp
   src/CliOptionsSpec.cpp

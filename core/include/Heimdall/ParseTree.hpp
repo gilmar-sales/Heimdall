@@ -1527,6 +1527,9 @@ namespace heimdall
 		// read the same tokens differently, so the item is only reused under this hash.
 		std::uint64_t names_hash;
 		bool reusable;
+		// Index of the matched item in `reuse->previous->TopLevelItems()` when
+		// reused via TryReuseItem, or UINT32_MAX when newly parsed.
+		std::uint32_t prev_item_index = ~std::uint32_t {0};
 	};
 
 	class ParseTree;

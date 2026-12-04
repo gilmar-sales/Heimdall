@@ -70,8 +70,6 @@ namespace heimdall::cli
 		std::string_view source,
 		const std::vector<heimdall::GrammarDiagnostic>& grammar);
 
-	/// Formats `source` as if it resided at `path`, resolving `.heimdall.json` unless
-	/// `options.rule_config_explicit` is set.
 	bool FormatSource(
 		std::string_view source,
 		const std::filesystem::path& path,
@@ -86,9 +84,12 @@ namespace heimdall::cli
 		const heimdall::CompileDatabase* database,
 		FileResult& result);
 
-	/// Adds the diagnostics that span files (import cycles, duplicate interfaces, partitions
-	/// the primary interface does not export, and optionally unresolved imports) to the
-	/// results of the files they are reported in, honoring each file's own rule options.
+	/**
+	 * @brief Adds the diagnostics that span files (import cycles, duplicate interfaces, partitions
+	 * the primary interface does not export, and optionally unresolved imports) to the
+	 * results of the files they are reported in, honoring each file's own rule options.
+	 * @param results TODO: Describe this parameter.
+	 */
 	void AnalyzeModuleGraph(std::vector<FileResult>& results);
 
 	void RunParallel(

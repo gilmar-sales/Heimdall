@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <stop_token>
 #include <vector>
 
 #include <Heimdall/AnalysisContext.hpp>
@@ -44,6 +45,9 @@ namespace heimdall
 			const AnalysisContext& context,
 			const RuleEngine& engine,
 			bool semantic = true,
-			const ProjectContext& project = {});
+			const ProjectContext& project = {},
+			const ParseReuse* reuse = nullptr,
+			RuleDiagnosticCache* ruleCache = nullptr,
+			std::stop_token stop = {});
 	};
 } // namespace heimdall

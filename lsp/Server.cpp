@@ -1655,10 +1655,10 @@ namespace heimdall::lsp
 			mIndexStatus.store(index_status, std::memory_order_relaxed);
 		}
 
-		bool enabled = false;
+		bool enabled = true;
 		if (has_options && options["enableSemantic"].get_bool().get(enabled))
 		{
-			enabled = false;
+			enabled = true;
 		}
 
 		mEnableSemantic.store(enabled, std::memory_order_relaxed);
@@ -1739,8 +1739,10 @@ namespace heimdall::lsp
 		std::vector<heimdall::SemanticDiagnostic> semantic_diagnostics;
 		if (mEnableSemantic.load(std::memory_order_relaxed) && command != nullptr)
 		{
+			const auto options  = ParserOptionsFor(command);
+			const auto analysis = AnalysisFor(uri, tree, options);
 			semantic_diagnostics = heimdall::SemanticAnalyzer().AnalyzeGccUnusedVariableWarnings(
-				*tree, command, ParserOptionsFor(command));
+				*tree, command, options, &analysis.Semantic(), &analysis.Types());
 			if (!IsCurrentVersion(uri, version))
 			{
 				return;
@@ -1757,10 +1759,21 @@ namespace heimdall::lsp
 			return;
 		}
 
-		// One line-index build per publish; every diagnostic position below is
-		// O(log L) (was: an O(file size) scan per diagnostic).
-		LineIndex lines;
-		lines.Build(*text);
+		// Reuse the incrementally maintained LineIndex from DocumentSnapshot when
+		// available instead of rescanning the full buffer.
+		std::shared_ptr<const LineIndex> cachedLines;
+		if (const auto doc = GetDocument(uri); doc && doc->version == version && doc->lines)
+		{
+			cachedLines = doc->lines;
+		}
+
+		LineIndex fallbackLines;
+		if (!cachedLines)
+		{
+			fallbackLines.Build(*text);
+		}
+
+		const LineIndex& lines = cachedLines ? *cachedLines : fallbackLines;
 		std::string message = "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/"
 			"publishDiagnostics\",\"params\":{\"uri\":";
 		QuoteJson(uri, message);
@@ -2096,6 +2109,11 @@ namespace heimdall::lsp
 			const std::lock_guard<std::mutex> lock(mParseMutex);
 			mParseCache.erase(uri_string);
 		}
+		{
+			const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+			mRuleDiagnosticsCache.erase(uri_string);
+			mIncrementalRuleStates.erase(uri_string);
+		}
 		EnqueueDiagnostics(uri_string, version);
 	}
 
@@ -2364,6 +2382,36 @@ namespace heimdall::lsp
 				entry.base_version = new_version;
 			}
 		}
+		{
+			const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+			mRuleDiagnosticsCache.erase(uri_string);
+			if (const auto found = mIncrementalRuleStates.find(uri_string);
+				found != mIncrementalRuleStates.end())
+			{
+				auto& state = found->second;
+				if (!hull.valid)
+				{
+					state.cache.valid         = false;
+					state.hasPendingEdit      = false;
+					state.directivesUnchanged = false;
+				}
+				else
+				{
+					state.directivesUnchanged =
+						state.directivesUnchanged && hull.directivesUnchanged;
+					if (state.hasPendingEdit)
+					{
+						state.pendingEdit =
+							heimdall::Lexer::Compose(state.pendingEdit, hull.edit);
+					}
+					else
+					{
+						state.pendingEdit    = hull.edit;
+						state.hasPendingEdit = true;
+					}
+				}
+			}
+		}
 		EnqueueDiagnostics(uri_string, version);
 	}
 
@@ -2385,6 +2433,11 @@ namespace heimdall::lsp
 			}
 
 			m_documents.erase(std::string(uri));
+		}
+		{
+			const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+			mRuleDiagnosticsCache.erase(std::string(uri));
+			mIncrementalRuleStates.erase(std::string(uri));
 		}
 		{
 			const std::lock_guard<std::mutex> lock(m_index_cache_mu);
@@ -2816,6 +2869,20 @@ namespace heimdall::lsp
 		std::shared_ptr<const heimdall::ParseTree> parsed,
 		const heimdall::CompileCommand* command)
 	{
+		const std::uint64_t configGen = mConfigGeneration.load(std::memory_order_acquire);
+		const std::uint64_t headerGen = mHeaderGeneration.load(std::memory_order_acquire);
+		{
+			const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+			if (const auto found = mRuleDiagnosticsCache.find(uri);
+				found != mRuleDiagnosticsCache.end() &&
+				found->second.treePtr == parsed.get() &&
+				found->second.configGeneration == configGen &&
+				found->second.headerGeneration == headerGen)
+			{
+				return found->second.diagnostics;
+			}
+		}
+
 		const auto& tree = *parsed;
 		heimdall::RuleOptions rule_options;
 		{
@@ -2881,12 +2948,63 @@ namespace heimdall::lsp
 			{
 				file_path, profile.get(), command
 			};
+			const auto analysis = AnalysisFor(uri, parsed, ParserOptionsFor(command));
+
+			std::shared_ptr<const heimdall::ParseTree> prevTree;
+			heimdall::RuleDiagnosticCache ruleCache;
+			heimdall::Lexer::TextEdit pendingEdit;
+			bool directivesUnchanged = false;
+			bool hasPendingEdit      = false;
+			{
+				const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+				if (const auto found = mIncrementalRuleStates.find(uri);
+					found != mIncrementalRuleStates.end())
+				{
+					prevTree                          = std::move(found->second.lastTree);
+					ruleCache                         = std::move(found->second.cache);
+					pendingEdit                       = found->second.pendingEdit;
+					directivesUnchanged               = found->second.directivesUnchanged;
+					hasPendingEdit                    = found->second.hasPendingEdit;
+					found->second.hasPendingEdit      = false;
+					found->second.directivesUnchanged = true;
+					found->second.pendingEdit         = {};
+				}
+			}
+
+			const heimdall::ParseReuse reuse
+			{
+				prevTree.get(),
+					pendingEdit.offset,
+					pendingEdit.old_length,
+					pendingEdit.new_length,
+					directivesUnchanged
+			};
+			const std::stop_token stop = t_context ? t_context->stop : std::stop_token {};
 			diagnostics = heimdall::AnalysisFeatures::Diagnostics(
-				AnalysisFor(uri, parsed, ParserOptionsFor(command)), engine, true, context);
+				analysis, engine, true, context,
+				(prevTree&& hasPendingEdit) ? &reuse : nullptr,
+				&ruleCache, stop);
+
+			if (!stop.stop_requested())
+			{
+				const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+				auto& state = mIncrementalRuleStates[uri];
+				if (!state.hasPendingEdit)
+				{
+					state.lastTree            = parsed;
+					state.cache               = std::move(ruleCache);
+					state.directivesUnchanged = true;
+					state.hasPendingEdit      = false;
+				}
+			}
+			else
+			{
+				return {};
+			}
+
 			const auto headers = AwaitHeaderScopes(uri, tree.SharedSource(), command);
 			if (headers.index)
 			{
-				const auto analysis = AnalysisFor(uri, parsed, ParserOptionsFor(command));
 				auto indexed = engine.ApplyPolicy(
 					heimdall::SemanticRules::AnalyzeIndexedCallArgumentTypes(
 					analysis.Types(), headers.index->Scopes()), tree);
@@ -2897,10 +3015,17 @@ namespace heimdall::lsp
 
 		if (profile == nullptr)
 		{
+			const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+			mRuleDiagnosticsCache[uri] = {parsed.get(), configGen, headerGen, diagnostics};
 			return diagnostics;
 		}
 
 		auto unused = engine.ApplyPolicy(heimdall::IncludeAnalyzer::Analyze(tree, *profile), tree);
+		std::erase_if(unused,[&](const heimdall::Diagnostic& diagnostic)
+			{
+				const auto* info = heimdall::FindRuleByCode(diagnostic.code);
+				return !engine.Enabled(diagnostic.code, info ? info->default_enabled : false);
+			});
 		if (!unused.empty())
 		{
 			diagnostics.insert(diagnostics.end(), std::make_move_iterator(unused.begin()),
@@ -2912,6 +3037,10 @@ namespace heimdall::lsp
 				});
 		}
 
+		{
+			const std::lock_guard<std::mutex> lock(mRuleDiagCacheMutex);
+			mRuleDiagnosticsCache[uri] = {parsed.get(), configGen, headerGen, diagnostics};
+		}
 		return diagnostics;
 	}
 
@@ -6578,11 +6707,16 @@ namespace heimdall::lsp
 		}
 	}
 
-	void LanguageServer::EnqueueDiagnostics(const std::string& uri, std::int64_t version)
+	void LanguageServer::EnqueueDiagnostics(
+		const std::string& uri,
+		std::int64_t version,
+		bool immediate)
 	{
+		using namespace std::chrono_literals;
+		const auto readyAt = std::chrono::steady_clock::now() +(immediate ? 0ms : 50ms);
 		{
 			const std::lock_guard<std::mutex> lock(mDiagMutex);
-			mDiaQueue.push_back({uri, version});
+			mPendingDiags[uri] = PendingDiagJob {uri, version, readyAt};
 			// The running pass (if for this document) is now obsolete.
 			if (mDiagRunningUri == uri)
 			{
@@ -6597,106 +6731,72 @@ namespace heimdall::lsp
 		std::unique_lock<std::mutex> lock(mDiagMutex);
 		mDiagCv.wait(lock,[&]
 			{
-				return mDiaQueue.empty() && !mDiagBusy;
+				return mPendingDiags.empty() && !mDiagBusy;
 			});
 	}
 
 	void LanguageServer::DiagWorkerMain(std::stop_token stop)
 	{
-		using namespace std::chrono_literals;
 		while (!stop.stop_requested())
 		{
-			DiagJob job;
-			bool stale = false;
-			{
-				std::unique_lock<std::mutex> lock(mDiagMutex);
-				mDiagCv.wait(lock, stop,[&]
-					{
-						return !mDiaQueue.empty();
-					});
-				if (stop.stop_requested())
-				{
-					return;
-				}
-
-				job = mDiaQueue.front();
-				mDiaQueue.pop_front();
-				// Coalesce bursts: a newer queued job for the same uri makes
-				// this one stale before it even starts.
-				for (const auto& queued : mDiaQueue)
-				{
-					if (queued.uri == job.uri)
-					{
-						stale = true;
-						break;
-					}
-				}
-
-				if (!stale)
-				{
-					mDiagBusy = true;
-				}
-				else
-				{
-					mDiagCv.notify_all();
-				}
-			}
-			if (stale)
-			{
-				continue;
-			}
-
+			PendingDiagJob job;
 			std::stop_token job_stop;
 			{
-				// Trailing-edge debounce: a keystroke arriving within the window
-				// supersedes this version instead of paying for a full publish.
 				std::unique_lock<std::mutex> lock(mDiagMutex);
-				mDiagCv.wait_for(lock, 50ms,[&]
+				while (!stop.stop_requested())
+				{
+					mDiagCv.wait(lock, stop,[&]
+						{
+							return !mPendingDiags.empty();
+						});
+					if (stop.stop_requested())
 					{
-						if (stop.stop_requested())
-						{
-							return true;
-						}
+						return;
+					}
 
-						for (const auto& queued : mDiaQueue)
+					auto earliest = mPendingDiags.begin();
+					for (auto it = std::next(earliest); it != mPendingDiags.end(); ++it)
+					{
+						if (it->second.readyAt < earliest->second.readyAt)
 						{
-							if (queued.uri == job.uri)
+							earliest = it;
+						}
+					}
+
+					const auto now = std::chrono::steady_clock::now();
+					if (now < earliest->second.readyAt)
+					{
+						const auto deadline = earliest->second.readyAt;
+						mDiagCv.wait_until(lock, stop, deadline,[&]
 							{
-								return true;
-							}
-						}
+								for (const auto& [u, pending] : mPendingDiags)
+								{
+									if (pending.readyAt < deadline)
+									{
+										return true;
+									}
+								}
 
-						return false;
-					});
+								return false;
+							});
+						continue;
+					}
+
+					job = std::move(earliest->second);
+					mPendingDiags.erase(earliest);
+					mDiagBusy       = true;
+					mDiagStop       = std::stop_source();
+					mDiagRunningUri = job.uri;
+					job_stop        = mDiagStop.get_token();
+					break;
+				}
+
 				if (stop.stop_requested())
 				{
 					mDiagBusy = false;
 					mDiagCv.notify_all();
 					return;
 				}
-
-				bool superseded = false;
-				for (const auto& queued : mDiaQueue)
-				{
-					if (queued.uri == job.uri)
-					{
-						superseded = true;
-						break;
-					}
-				}
-
-				if (superseded)
-				{
-					mDiagBusy = false;
-					mDiagCv.notify_all();
-					continue;
-				}
-
-				// Registered under the same lock EnqueueDiagnostics takes, so a
-				// keystroke can never slip between "not superseded" and "running".
-				mDiagStop       = std::stop_source();
-				mDiagRunningUri = job.uri;
-				job_stop        = mDiagStop.get_token();
 			}
 			{
 				// Drop versions that are already obsolete (closed or re-edited).
@@ -8054,12 +8154,23 @@ namespace heimdall::lsp
 		const heimdall::ParseTree& tree,
 		std::int64_t version)
 	{
-		LineIndex lines;
-		lines.Build(*text);
-		const auto outline = heimdall::SymbolOutline::Extract(tree);
-		auto file          = BuildIndexedFile(uri, outline, lines);
-		auto shard         = IndexShard(tree, PathFromUri(uri), CommandFor(uri));
-		bool updated       = false;
+		std::shared_ptr<const LineIndex> cachedLines;
+		if (const auto doc = GetDocument(uri); doc && doc->version == version && doc->lines)
+		{
+			cachedLines = doc->lines;
+		}
+
+		LineIndex fallbackLines;
+		if (!cachedLines)
+		{
+			fallbackLines.Build(*text);
+		}
+
+		const LineIndex& lines = cachedLines ? *cachedLines : fallbackLines;
+		const auto outline     = heimdall::SymbolOutline::Extract(tree);
+		auto file              = BuildIndexedFile(uri, outline, lines);
+		auto shard             = IndexShard(tree, PathFromUri(uri), CommandFor(uri));
+		bool updated           = false;
 		{
 			const std::lock_guard<std::mutex> lock(mSymbolMutex);
 			if (IsCurrentVersion(uri, version))

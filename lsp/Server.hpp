@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -160,10 +161,28 @@ namespace heimdall::lsp
 			std::shared_ptr<const heimdall::SourceOverlay> overlay;
 		};
 
-		struct DiagJob
+		struct PendingDiagJob
 		{
 			std::string uri;
 			std::int64_t version = 0;
+			std::chrono::steady_clock::time_point readyAt;
+		};
+
+		struct CachedRuleDiagnostics
+		{
+			const heimdall::ParseTree* treePtr = nullptr;
+			std::uint64_t configGeneration     = 0;
+			std::uint64_t headerGeneration     = 0;
+			std::vector<heimdall::Diagnostic> diagnostics;
+		};
+
+		struct IncrementalRuleState
+		{
+			std::shared_ptr<const heimdall::ParseTree> lastTree;
+			heimdall::RuleDiagnosticCache cache;
+			heimdall::Lexer::TextEdit pendingEdit;
+			bool directivesUnchanged = true;
+			bool hasPendingEdit      = false;
 		};
 
 		void LoadInitializationOptions(simdjson::dom::element request);
@@ -420,7 +439,10 @@ namespace heimdall::lsp
 
 		void DiagWorkerMain(std::stop_token stop);
 
-		void EnqueueDiagnostics(const std::string& uri, std::int64_t version);
+		void EnqueueDiagnostics(
+			const std::string& uri,
+			std::int64_t version,
+			bool immediate = false);
 
 		void FlushDiagnostics();
 
@@ -622,7 +644,7 @@ namespace heimdall::lsp
 			std::shared_ptr<const heimdall::Preprocessor::MacroMap>>
 		mMacroCache;
 
-		std::atomic<bool> mEnableSemantic = false;
+		std::atomic<bool> mEnableSemantic = true;
 		heimdall::index::IndexStore mIndexStore;
 		std::atomic<bool> mIndexComplete {false};
 		std::atomic<bool> mIndexScanFinished {false};
@@ -645,10 +667,15 @@ namespace heimdall::lsp
 		std::mutex mIndexMutex;
 		std::mutex mDiagMutex;
 		std::condition_variable_any mDiagCv;
-		std::deque<DiagJob> mDiaQueue;
+		std::unordered_map<std::string, PendingDiagJob> mPendingDiags;
 		bool mDiagBusy = false;
 		std::string mDiagRunningUri;
 		std::stop_source mDiagStop;
+		std::mutex mRuleDiagCacheMutex;
+		std::unordered_map<std::string, CachedRuleDiagnostics> mRuleDiagnosticsCache;
+		std::unordered_map<std::string, IncrementalRuleState> mIncrementalRuleStates;
+		std::atomic<std::uint64_t> mConfigGeneration {0};
+		std::atomic<std::uint64_t> mHeaderGeneration {0};
 		std::jthread mIndexWorker;
 		std::jthread mDiagWorker;
 		ThreadPool mPool;
