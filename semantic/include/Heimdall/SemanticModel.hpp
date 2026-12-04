@@ -25,9 +25,10 @@ namespace heimdall
 	using TemplateParameterId            = std::uint32_t;
 	inline constexpr std::uint32_t kNone = ~0u;
 
-	// Maps identifier text to dense ids so name comparison is integer comparison.
-	// Views passed to Intern() must outlive the pool (they point into the source
-	// buffer); InternCopy() stores synthesized text in the arena.
+	/**
+	 * @brief Maps identifier text to dense ids so name comparison is integer comparison.
+	 *
+	 */
 	class InternPool
 	{
 	public:

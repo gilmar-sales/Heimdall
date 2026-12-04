@@ -28,6 +28,7 @@ namespace heimdall
 		std::size_t length;
 		std::uint32_t line;
 		std::uint32_t column;
+		GrammarDiagnosticSeverity severity = GrammarDiagnosticSeverity::Warning;
 	};
 
 	// Deliberately local type oracle: records types declared in this translation
@@ -53,6 +54,11 @@ namespace heimdall
 		std::vector<SemanticDiagnostic> AnalyzeUnusedLocals(
 			const ParseTree& tree,
 			const CompileCommand* command = nullptr) const;
+
+		std::vector<SemanticDiagnostic> AnalyzeGccUnusedVariableWarnings(
+			const ParseTree& tree,
+			const CompileCommand* command,
+			const ParserOptions& options) const;
 
 	private:
 		std::unordered_set<std::string> CollectTypeNamesFromViews(

@@ -41,6 +41,7 @@ namespace heimdall
 	{
 		std::size_t offset;
 		std::string message;
+		std::string code;
 	};
 
 	struct ActiveSourceRange
@@ -120,7 +121,8 @@ namespace heimdall
 		[[nodiscard]] PreprocessorResult Process(
 			std::string_view source,
 			bool buildActiveSource,
-			std::stop_token stop) const;
+			std::stop_token stop,
+			bool warnUndefinedIdentifiers = false) const;
 
 	private:
 		std::shared_ptr<const MacroMap> m_owned;

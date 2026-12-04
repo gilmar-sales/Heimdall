@@ -18,7 +18,173 @@ namespace heimdall
 			return {code, std::move(message)};
 		}
 
+		[[nodiscard]] bool HasParseErrors(const ParseTree& tree) noexcept
+		{
+			return std::ranges::any_of(tree.Diagnostics(),[](const auto& diagnostic)
+				{
+					return diagnostic.severity == GrammarDiagnosticSeverity::Error;
+				});
+		}
+
 		bool TemplateParameterNamed(const SemanticModel& model, NodeId node, std::string_view name);
+
+		std::string FunctionRenameIdentity(const SemanticModel& model, SymbolId function)
+		{
+			const auto& symbols = model.Symbols();
+			const auto& scopes  = model.Scopes();
+			std::string qualified;
+			const auto token = symbols.decl_token[function];
+			if ((symbols.flags[function] & SymbolFlag::Qualified) != 0)
+			{
+				const auto& significant = model.Significant();
+				auto at                 = std::ranges::lower_bound(significant, token);
+				while (at != significant.begin())
+				{
+					const auto separator = std::prev(at);
+					if (model.Tree().Text(model.Tree().Tokens()[*separator]) != "::" ||
+						separator == significant.begin())
+					{
+						break;
+					}
+
+					const auto qualifier = std::prev(separator);
+					if (qualified.empty())
+					{
+						qualified = model.Tree().Text(model.Tree().Tokens()[*qualifier]);
+					}
+					else
+					{
+						qualified = std::string(model.Tree().Text(
+							model.Tree().Tokens()[*qualifier])) + "::" + qualified;
+					}
+
+					at = qualifier;
+				}
+			}
+			else
+			{
+				std::vector<std::string_view> owners;
+				for (auto scope = symbols.scope[function]; scope < scopes.Size();
+					scope = scopes.parent[scope])
+				{
+					const auto owner = scopes.owner[scope];
+					if (owner != kNone)
+					{
+						owners.push_back(model.Names().Text(symbols.name[owner]));
+					}
+				}
+
+				for (auto owner = owners.rbegin(); owner != owners.rend(); ++owner)
+				{
+					if (!qualified.empty())
+					{
+						qualified += "::";
+					}
+
+					qualified += *owner;
+				}
+			}
+
+			if (!qualified.empty())
+			{
+				qualified += "::";
+			}
+
+			qualified += model.Names().Text(symbols.name[function]);
+			std::string identity = std::move(qualified);
+			identity += '\0';
+			identity += model.Names().Text(symbols.signatureText[function]);
+			identity += '\0';
+			identity += std::to_string(symbols.flags[function] &
+				(SymbolFlag::Destructor | SymbolFlag::Const | SymbolFlag::RefQualified |
+				SymbolFlag::Operator));
+			return identity;
+		}
+
+		std::optional<std::size_t> ParameterPosition(
+			const SemanticModel& model,
+			NodeId functionNode,
+			NodeId parameterNode)
+		{
+			const auto& soa = model.Tree().NodesSoA();
+			NodeId suffix   = kNone;
+			for (auto node = functionNode; node < soa.SubtreeEnd(functionNode); ++node)
+			{
+				if (soa.Kind(node) == GrammarKind::CompoundStatement)
+				{
+					break;
+				}
+
+				if (soa.Kind(node) == GrammarKind::FunctionSuffix)
+				{
+					suffix = node;
+					break;
+				}
+			}
+
+			if (suffix == kNone)
+			{
+				return std::nullopt;
+			}
+
+			std::size_t position = 0;
+			for (const auto child : model.ChildrenOf(suffix))
+			{
+				if (soa.Kind(child) != GrammarKind::ParameterDeclaration)
+				{
+					continue;
+				}
+
+				if (child == parameterNode)
+				{
+					return position;
+				}
+
+				++position;
+			}
+
+			return std::nullopt;
+		}
+
+		NodeId ParameterAtPosition(
+			const SemanticModel& model,
+			NodeId functionNode,
+			std::size_t position)
+		{
+			const auto& soa = model.Tree().NodesSoA();
+			for (auto node = functionNode; node < soa.SubtreeEnd(functionNode); ++node)
+			{
+				if (soa.Kind(node) == GrammarKind::CompoundStatement)
+				{
+					break;
+				}
+
+				if (soa.Kind(node) != GrammarKind::FunctionSuffix)
+				{
+					continue;
+				}
+
+				std::size_t current = 0;
+				for (const auto child : model.ChildrenOf(node))
+				{
+					if (soa.Kind(child) != GrammarKind::ParameterDeclaration)
+					{
+						continue;
+					}
+
+					if (current == position)
+					{
+						return child;
+					}
+
+					++current;
+				}
+
+				break;
+			}
+
+			return kNone;
+		}
 
 		void AppendDocumentationEdits(
 			const ParseTree& tree,
@@ -1122,7 +1288,7 @@ namespace heimdall
 					Error(RefactoringErrorCode::InvalidSelection, "Select an identifier"));
 			}
 
-			if (!tree->Diagnostics().empty())
+			if (HasParseErrors(*tree))
 			{
 				return std::unexpected(
 					Error(RefactoringErrorCode::IncompleteAnalysis, "Document has parse errors"));
@@ -1478,7 +1644,7 @@ namespace heimdall
 				RefactoringError {RefactoringErrorCode::InvalidSelection, "Select an identifier"});
 		}
 
-		if (!tree->Diagnostics().empty())
+		if (HasParseErrors(*tree))
 		{
 			return std::unexpected(RefactoringError {RefactoringErrorCode::IncompleteAnalysis,
 					"Document has parse errors"});
@@ -1757,7 +1923,7 @@ namespace heimdall
 					"Document is not available"));
 			}
 
-			if (!before_tree->Diagnostics().empty())
+			if (HasParseErrors(*before_tree))
 			{
 				return std::unexpected(Error(RefactoringErrorCode::IncompleteAnalysis,
 					"Document has parse errors"));
@@ -1785,7 +1951,7 @@ namespace heimdall
 					Error(RefactoringErrorCode::Cancelled, "Request cancelled"));
 			}
 
-			if (!after_tree.Diagnostics().empty())
+			if (HasParseErrors(after_tree))
 			{
 				return std::unexpected(Error(RefactoringErrorCode::SemanticChange,
 					"Rename introduces parse errors"));
@@ -1906,6 +2072,7 @@ namespace heimdall
 
 		const auto tree     = snapshot.Syntax(document);
 		const auto model    = snapshot.Semantic(document);
+		const auto& symbols = model->Symbols();
 		const bool is_field = IsFieldTarget(*model, refs->symbol);
 		if (new_name != refs->name)
 		{
@@ -1965,6 +2132,131 @@ namespace heimdall
 			return plan;
 		}
 
+		if (symbols.kind[refs->symbol] == SymbolKind::Parameter)
+		{
+			ScopeId functionScope = symbols.scope[refs->symbol];
+			while (functionScope < model->Scopes().Size() &&
+				model->Scopes().kind[functionScope] == ScopeKind::Block)
+			{
+				functionScope = model->Scopes().parent[functionScope];
+			}
+
+			const auto functionNode = functionScope < model->Scopes().Size()
+			? model->Scopes().node[functionScope]
+			: kNone;
+			const auto& soa = tree->NodesSoA();
+			if (functionNode < soa.size() &&
+				soa.Kind(functionNode) == GrammarKind::FunctionDeclaration)
+			{
+				SymbolId functionSymbol = kNone;
+				for (SymbolId symbol = 0; symbol < symbols.Size(); ++symbol)
+				{
+					if (symbols.kind[symbol] == SymbolKind::Function &&
+						symbols.decl_node[symbol] == functionNode)
+					{
+						functionSymbol = symbol;
+						break;
+					}
+				}
+
+				const auto position = functionSymbol == kNone
+				? std::nullopt
+				: ParameterPosition(*model, functionNode, symbols.decl_node[refs->symbol]);
+				if (functionSymbol != kNone && position)
+				{
+					const auto identity = FunctionRenameIdentity(*model, functionSymbol);
+					for (const auto candidateDocument : snapshot.Documents())
+					{
+						if (stop.stop_requested())
+						{
+							return std::unexpected(
+								Error(RefactoringErrorCode::Cancelled, "Request cancelled"));
+						}
+
+						const auto candidateModel = snapshot.Semantic(candidateDocument);
+						const auto candidateTree  = snapshot.Syntax(candidateDocument);
+						if (!candidateModel ||!candidateTree)
+						{
+							continue;
+						}
+
+						const auto& candidateSymbols = candidateModel->Symbols();
+						for (SymbolId symbol = 0; symbol < candidateSymbols.Size(); ++symbol)
+						{
+							if (candidateSymbols.kind[symbol] != SymbolKind::Function ||
+								(candidateSymbols.flags[symbol] & SymbolFlag::Definition) == 0 ||
+								FunctionRenameIdentity(*candidateModel, symbol) != identity)
+							{
+								continue;
+							}
+
+							const auto candidateFunction = candidateSymbols.decl_node[symbol];
+							const auto parameter =
+								ParameterAtPosition(*candidateModel, candidateFunction, *position);
+							if (parameter == kNone)
+							{
+								continue;
+							}
+
+							SymbolId parameterSymbol = kNone;
+							for (SymbolId candidate = 0; candidate < candidateSymbols.Size(); ++candidate)
+							{
+								if (candidateSymbols.kind[candidate] == SymbolKind::Parameter &&
+									candidateSymbols.decl_node[candidate] == parameter)
+								{
+									parameterSymbol = candidate;
+									break;
+								}
+							}
+
+							if (parameterSymbol == kNone)
+							{
+								continue;
+							}
+
+							const auto& parameterToken = candidateTree->Tokens()[
+								candidateSymbols.decl_token[parameterSymbol]];
+							const auto related = RenameLocal(snapshot, candidateDocument,
+								parameterToken.offset, new_name, stop);
+							if (!related)
+							{
+								return std::unexpected(related.error());
+							}
+
+							for (const auto& relatedDocument : related->documents)
+							{
+								const auto found = std::ranges::find_if(plan.documents,
+									[&](const DocumentEdits& existing)
+									{
+										return existing.document == relatedDocument.document;
+									});
+								if (found == plan.documents.end())
+								{
+									plan.documents.push_back(relatedDocument);
+								}
+								else
+								{
+									found->edits.insert(found->edits.end(), relatedDocument.edits.begin(),
+										relatedDocument.edits.end());
+								}
+							}
+						}
+					}
+				}
+
+			}
+
+			for (auto& documentEdits : plan.documents)
+			{
+				std::ranges::sort(documentEdits.edits, {}, &SourceEdit::offset);
+				documentEdits.edits.erase(std::unique(documentEdits.edits.begin(),
+					documentEdits.edits.end(),[](const SourceEdit& left, const SourceEdit& right)
+					{
+						return left.offset == right.offset;
+						}), documentEdits.edits.end());
+			}
+		}
+
 		const auto preview = PreviewRefactoring(snapshot, plan, stop);
 		if (!preview)
 		{
@@ -1985,7 +2277,7 @@ namespace heimdall
 		// untouched top-level items are copied from the current tree instead of
 		// being re-parsed. Reuse is best-effort; items that cannot be proven
 		// reusable are parsed normally, so this cannot change the result.
-		const auto& applied = plan.documents.back().edits;
+		const auto& applied = plan.documents.front().edits;
 		const auto original = snapshot.Source(document);
 		const auto reuse =
 			MakeReuse(tree.get(), applied, original->size(), preview->front().source.size());
@@ -1997,7 +2289,7 @@ namespace heimdall
 			return std::unexpected(Error(RefactoringErrorCode::Cancelled, "Request cancelled"));
 		}
 
-		if (!after_tree.Diagnostics().empty())
+		if (HasParseErrors(after_tree))
 		{
 			return std::unexpected(
 				Error(RefactoringErrorCode::SemanticChange, "Rename introduces parse errors"));

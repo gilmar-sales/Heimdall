@@ -27,7 +27,8 @@ namespace heimdall::cli
 		std::size_t jobs               = 1;
 		bool json                      = false;
 		bool write                     = false;
-		bool checkFormat              = false;
+		bool checkFormat               = false;
+		bool stdinInput                = false;
 		bool fix                       = false;
 		bool fix_unsafe                = false;
 		bool semantic                  = false;
@@ -36,6 +37,7 @@ namespace heimdall::cli
 		heimdall::CppStandard standard = heimdall::CppStandard::Cpp20;
 		std::filesystem::path compile_commands;
 		std::filesystem::path rule_config;
+		std::filesystem::path assumeFilename;
 		bool rule_config_explicit = false;
 		heimdall::RuleOptions rule_options;
 		std::vector<heimdall::RuleOverride> rule_overrides;

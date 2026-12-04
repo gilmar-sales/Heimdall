@@ -257,6 +257,20 @@ TEST(IndexSnapshot, ShardForFindsByPath)
     EXPECT_EQ(snapshot->ShardFor("missing.cpp"), idx::kInvalid);
 }
 
+TEST(IndexSnapshot, ShardForMatchesCaseInsensitivePathsOnWindows)
+{
+    const auto file = Shard("C:/dev/Heimdall/analysis/include/Heimdall/Workspace.hpp",
+        "struct Workspace {};\n");
+    const auto snapshot = idx::IndexSnapshot::Build({file});
+
+#if defined(_WIN32)
+    EXPECT_EQ(snapshot->ShardFor("c:/DEV/heimdall/analysis/include/heimdall/workspace.hpp"), 0u);
+#else
+    EXPECT_EQ(snapshot->ShardFor("c:/DEV/heimdall/analysis/include/heimdall/workspace.hpp"),
+        idx::kInvalid);
+#endif
+}
+
 TEST(IndexStore, OpenBufferShadowsDiskShardUntilItIsCleared)
 {
     idx::IndexStore store;

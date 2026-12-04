@@ -332,3 +332,26 @@ TEST(ThreadPoolSpec, ThrowingWorkspaceBarrierReleasesLaterLanes)
 	EXPECT_EQ(completed.load(), 3);
 	EXPECT_EQ(pool.Statistics().failed, 1u);
 }
+
+TEST(ThreadPoolSpec, CountsFailuresContainedByTheScheduler)
+{
+	ThreadPool pool(2);
+	pool.SubmitSerial("lane", []
+		{
+			throw std::runtime_error("failed lane task");
+		});
+	pool.SubmitBarrier([]
+		{
+			throw std::runtime_error("failed pin");
+		});
+	pool.Submit([]
+		{
+			throw std::runtime_error("failed task");
+		});
+
+	pool.WaitIdle();
+
+	const auto metrics = pool.Statistics();
+	EXPECT_EQ(metrics.failed, 3u);
+	EXPECT_EQ(metrics.contained, 3u);
+}

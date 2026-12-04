@@ -86,6 +86,69 @@ TEST(RuleEngineSpec, ChecksConfiguredNamingForConstantsAndMacros)
             }), 2);
 }
 
+TEST(RuleEngineSpec, ConstantNamingQuickFixDropsKPrefixAndSuggestsConfiguredCase)
+{
+    constexpr std::string_view source =
+        "constexpr int kDefault = 0;\n"
+        "inline constexpr std::uint32_t kNone = ~0u;\n"
+        "#define kSomeValue 1\n";
+    auto options = heimdall::RuleOptions {};
+    options.constant_name_casing = heimdall::ConstantNameCasing::ScreamingSnakeCase;
+    options.overrides.push_back({"cpp/constant-naming", true, heimdall::Severity::Warning});
+    const auto diagnostics = heimdall::RuleEngine(options).Analyze(source);
+    ASSERT_EQ(diagnostics.size(), 3);
+    EXPECT_EQ(diagnostics[0].code, "cpp/constant-naming");
+    EXPECT_EQ(diagnostics[0].fix.replacement, "DEFAULT");
+    EXPECT_EQ(diagnostics[0].fix_title, "Rename constant to DEFAULT");
+    EXPECT_FALSE(diagnostics[0].fix_is_safe);
+    EXPECT_EQ(diagnostics[1].fix.replacement, "NONE");
+    EXPECT_EQ(diagnostics[1].fix_title, "Rename constant to NONE");
+    EXPECT_FALSE(diagnostics[1].fix_is_safe);
+    EXPECT_EQ(diagnostics[2].fix.replacement, "SOME_VALUE");
+    EXPECT_EQ(diagnostics[2].fix_title, "Rename constant to SOME_VALUE");
+
+    EXPECT_EQ(heimdall::RuleEngine::ApplyFixes(source, diagnostics), source);
+    EXPECT_EQ(heimdall::RuleEngine::ApplyFixes(source, diagnostics, true),
+              "constexpr int DEFAULT = 0;\n"
+        "inline constexpr std::uint32_t NONE = ~0u;\n"
+        "#define SOME_VALUE 1\n");
+}
+
+TEST(RuleEngineSpec, ConstantNamingQuickFixHandlesAcronymsDigitsAndInitializers)
+{
+    constexpr std::string_view source =
+        "constexpr int kHTTP2Port = 443;\n"
+        "constexpr int keyCount = 4;\n"
+        "constexpr auto kMask = MakeMask();\n"
+        "static constexpr unsigned kMax{8};\n"
+        "constexpr int _2dSize = 8;\n";
+    auto options = heimdall::RuleOptions {};
+    options.constant_name_casing = heimdall::ConstantNameCasing::ScreamingSnakeCase;
+    options.overrides.push_back({"cpp/constant-naming", true, heimdall::Severity::Warning});
+
+    const auto diagnostics = heimdall::RuleEngine(options).Analyze(source);
+
+    ASSERT_EQ(diagnostics.size(), 5);
+    EXPECT_EQ(diagnostics[0].fix.replacement, "HTTP2_PORT");
+    EXPECT_EQ(diagnostics[1].fix.replacement, "KEY_COUNT");
+    EXPECT_EQ(diagnostics[2].fix.replacement, "MASK");
+    EXPECT_EQ(diagnostics[3].fix.replacement, "MAX");
+    EXPECT_FALSE(diagnostics[4].has_fix);
+}
+
+TEST(RuleEngineSpec, ConstantNamingQuickFixPreservesDigitsInKPrefixConvention)
+{
+    constexpr std::string_view source = "constexpr int HTTP2_PORT = 443;\n";
+    auto options = heimdall::RuleOptions {};
+    options.constant_name_casing = heimdall::ConstantNameCasing::KPrefix;
+    options.overrides.push_back({"cpp/constant-naming", true, heimdall::Severity::Warning});
+
+    const auto diagnostics = heimdall::RuleEngine(options).Analyze(source);
+
+    ASSERT_EQ(diagnostics.size(), 1);
+    EXPECT_EQ(diagnostics[0].fix.replacement, "kHttp2Port");
+}
+
 TEST(RuleEngineSpec, DoesNotTreatConstReferencesOrConstMethodsAsConstants)
 {
     constexpr std::string_view source =

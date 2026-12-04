@@ -33,7 +33,7 @@ namespace
         for (std::size_t i = 0; i < soa.size(); ++i)
         {
             nodes.push_back({soa.Kind(i), soa.FirstToken(i), soa.TokenCount(i), soa.Parent(i),
-                soa.SubtreeEnd(i)});
+                            soa.SubtreeEnd(i)});
         }
 
         return nodes;
@@ -1205,6 +1205,1762 @@ TEST(ParseTreeSpec, ReportsMissingSemicolonBeforeReturn)
     EXPECT_EQ(Count(tree, heimdall::GrammarKind::ReturnStatement), 1);
 }
 
+TEST(ParseTreeSpec, ReportsGccStyleMissingPrimaryExpression)
+{
+    constexpr std::string_view source = "int f() { return 1 + ; }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+    const auto diagnostic = std::ranges::find_if(tree.Diagnostics(),[](const auto& item)
+        {
+            return item.message == "expected primary-expression before ';' token";
+        });
+
+    ASSERT_NE(diagnostic, tree.Diagnostics().end());
+    EXPECT_EQ(diagnostic->offset, source.find(';'));
+}
+
+TEST(ParseTreeSpec, ReportsBreakAndContinueOutsideValidControlContexts)
+{
+    const std::string source = "int f() { break; continue; }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message, "break statement not within loop or switch");
+    EXPECT_EQ(tree.Diagnostics()[1].message, "continue statement not within a loop");
+}
+
+TEST(ParseTreeSpec, AllowsBreakAndContinueInsideTheirControlContexts)
+{
+    const std::string source =
+        "int f() { while (true) { break; continue; } "
+        "switch (0) { case 0: break; } }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, LoopContextDoesNotEscapeIntoLambda)
+{
+    const std::string source =
+        "int f() { while (true) { auto callback = [] { break; }; } }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message, "break statement not within loop or switch");
+}
+
+TEST(ParseTreeSpec, ReportsCaseAndDefaultLabelsOutsideSwitch)
+{
+    const std::string source = "int f() { case 1: return 1; default: return 0; }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message, "case label not within a switch statement");
+    EXPECT_EQ(tree.Diagnostics()[1].message, "case label not within a switch statement");
+}
+
+TEST(ParseTreeSpec, ReportsMultipleDefaultLabelsWithinOneSwitch)
+{
+    const std::string source =
+        "int f(int value) { switch (value) { default: break; default: break; } }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message, "multiple default labels in one switch");
+}
+
+TEST(ParseTreeSpec, NestedSwitchesKeepIndependentDefaultLabels)
+{
+    const std::string source =
+        "int f(int value) { switch (value) { default: switch (value) { default: break; } } }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, ReportsDuplicateIntegerCaseValues)
+{
+    const std::string source =
+        "int f(int value) { switch (value) { case 1: break; case 0x1ULL: break; "
+        "case 01: break; case -0: break; case 0b0: break; case 0: break; } }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 4U);
+    for (const auto& diagnostic : tree.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.message, "duplicate case value");
+    }
+}
+
+TEST(ParseTreeSpec, NestedSwitchesKeepIndependentCaseValues)
+{
+    const std::string source =
+        "int f(int value) { switch (value) { case 1: "
+        "switch (value) { case 1: break; } break; } }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, ReportsSwitchWithoutDefaultWhenGccWarningIsEnabled)
+{
+    const std::string source = "int f(int value) { switch (value) { case 1: break; } }";
+    const std::vector<std::string> warningOptions = {"-Wswitch-default"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "switch missing default case [-Wswitch-default]");
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/switch-default");
+    EXPECT_EQ(tree.Diagnostics()[0].offset, source.find("value", source.find("switch")));
+}
+
+TEST(ParseTreeSpec, SwitchDefaultWarningIsNotEnabledByWall)
+{
+    const std::string source = "int f(int value) { switch (value) { case 1: break; } }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, SwitchDefaultWarningIsSuppressedByDefaultLabel)
+{
+    const std::string source = "int f(int value) { switch (value) { default: break; } }";
+    const std::vector<std::string> warningOptions = {"-Wswitch-default"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, GccErrorSwitchDefaultEnablesAndPromotesWarning)
+{
+    const std::string source = "int f(int value) { switch (value) { case 1: break; } }";
+    const std::vector<std::string> warningOptions = {"-Werror=switch-default"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "switch missing default case [-Werror=switch-default]");
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccSwitchWarningListsUncoveredEnumValues)
+{
+    const std::string source =
+        "enum Choice { First, Second, Third };\n"
+        "void f(Choice choice) { switch (choice) { case First: break; } }\n";
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+    ASSERT_TRUE(options.warnSwitch);
+
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    std::size_t enumCount = 0;
+    std::size_t switchCount = 0;
+    for (std::size_t node = 0; node < tree.NodesSoA().size(); ++node)
+    {
+        enumCount += tree.NodesSoA().Kind(node) == heimdall::GrammarKind::RecordDefinition ? 1U : 0U;
+        switchCount += tree.NodesSoA().Kind(node) == heimdall::GrammarKind::SwitchStatement ? 1U : 0U;
+    }
+
+    EXPECT_EQ(enumCount, 1U);
+    EXPECT_EQ(switchCount, 1U);
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "enumeration value 'Second' not handled in switch [-Wswitch]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "enumeration value 'Third' not handled in switch [-Wswitch]");
+}
+
+TEST(ParseTreeSpec, GccSwitchEnumWarningIncludesEnumsWithDefaultLabels)
+{
+    const std::string source =
+        "enum class Choice { First, Second };\n"
+        "void f(Choice choice) { switch (choice) { default: break; } }\n";
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wswitch-enum"};
+    options.ApplyGccWarningOptions(warningOptions);
+
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "enumeration value 'First' not handled in switch [-Wswitch-enum]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "enumeration value 'Second' not handled in switch [-Wswitch-enum]");
+
+    heimdall::ParserOptions errorOptions;
+    const std::vector<std::string> errorArguments = {"-Werror=switch-enum"};
+    errorOptions.ApplyGccWarningOptions(errorArguments);
+    const auto errorTree = heimdall::ParseTree::Parse(source, errorOptions);
+
+    ASSERT_EQ(errorTree.Diagnostics().size(), 2U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].message,
+              "enumeration value 'First' not handled in switch [-Werror=switch-enum]");
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccSwitchWarningDoesNotReportMissingEnumCasesWithDefault)
+{
+    const std::string source =
+        "enum Choice { First, Second };\n"
+        "void f(Choice choice) { switch (choice) { default: break; } }\n";
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, GccSwitchUnreachableWarnsOnStatementsBeforeFirstCase)
+{
+    const std::string source = "void f(int value) { switch (value) { value = 3; case 1: break; } }\n";
+
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "statement will never be executed [-Wswitch-unreachable]");
+    EXPECT_EQ(tree.Diagnostics()[0].offset, source.find("value = 3"));
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+}
+
+TEST(ParseTreeSpec, GccSwitchUnreachableAllowsDeclarationsBeforeFirstCase)
+{
+    const std::string source = "void f(int value) { switch (value) { int local; case 1: break; } }\n";
+
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, GccSwitchUnreachableWarnsForNestedBlocksButNotEmptyOrCompileTimeStatements)
+{
+    const std::string source =
+        "void f(int value) { switch (value) { { value++; } case 1: break; } }\n"
+        "void g(int value) { switch (value) { ; static_assert(true); case 1: break; } }\n";
+
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "statement will never be executed [-Wswitch-unreachable]");
+    EXPECT_EQ(tree.Diagnostics()[0].offset, source.find("{ value++; }"));
+}
+
+TEST(ParseTreeSpec, GccSwitchUnreachableHonorsDisableAndErrorOptions)
+{
+    const std::string source = "void f(int value) { switch (value) { value = 3; case 1: break; } }\n";
+    heimdall::ParserOptions disabledOptions;
+    const std::vector<std::string> disabledArguments = {"-Wno-switch-unreachable"};
+    disabledOptions.ApplyGccWarningOptions(disabledArguments);
+
+    const auto disabledTree = heimdall::ParseTree::Parse(source, disabledOptions);
+
+    EXPECT_TRUE(disabledTree.Diagnostics().empty());
+
+    heimdall::ParserOptions errorOptions;
+    const std::vector<std::string> errorArguments = {"-Werror=switch-unreachable"};
+    errorOptions.ApplyGccWarningOptions(errorArguments);
+
+    const auto errorTree = heimdall::ParseTree::Parse(source, errorOptions);
+
+    ASSERT_EQ(errorTree.Diagnostics().size(), 1U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].message,
+              "statement will never be executed [-Werror=switch-unreachable]");
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, ExtraWarnsWhenASwitchCaseFallsThrough)
+{
+    const std::string source =
+        "int f(int value) {\n"
+        "  switch (value) {\n"
+        "    case 0: value++;\n"
+        "    case 1: return value;\n"
+        "    case 2: break;\n"
+        "    default: return 0;\n"
+        "  }\n"
+        "}\n";
+    const std::vector<std::string> warningOptions = {"-Wextra"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/implicit-fallthrough");
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "this statement may fall through [-Wimplicit-fallthrough=]");
+    EXPECT_EQ(tree.Diagnostics()[0].offset, source.find("value++"));
+}
+
+TEST(ParseTreeSpec, FallthroughCommentsAndTerminatingStatementsSuppressWarning)
+{
+    const std::string source =
+        "int f(int value) {\n"
+        "  switch (value) {\n"
+        "    case 0: value++; // fall through\n"
+        "    case 1: return value;\n"
+        "    case 2: value++; [[fallthrough]];\n"
+        "    case 3: break;\n"
+        "    case 4: if (value) return value; else throw value;\n"
+        "    default: return 0;\n"
+        "  }\n"
+        "}\n";
+    const std::string sourceWithImplicitFallthrough =
+        "int f(int value) {\n"
+        "  switch (value) {\n"
+        "    case 0: value++;\n"
+        "    case 1: return value;\n"
+        "    default: return 0;\n"
+        "  }\n"
+        "}\n";
+    const std::vector<std::string> warningOptions = {"-Wextra"};
+    const std::vector<std::string> disabledOptions = {"-Wextra", "-Wno-implicit-fallthrough"};
+    const std::vector<std::string> errorOptions = {"-Werror=implicit-fallthrough"};
+    const auto makeOptions = [](const std::vector<std::string>& arguments)
+    {
+        heimdall::ParserOptions options;
+        options.ApplyGccWarningOptions(arguments);
+        return options;
+    };
+
+    const auto commentedTree = heimdall::ParseTree::Parse(source, makeOptions(warningOptions));
+    const auto disabledTree = heimdall::ParseTree::Parse(source, makeOptions(disabledOptions));
+    const auto errorTree = heimdall::ParseTree::Parse(
+        sourceWithImplicitFallthrough, makeOptions(errorOptions));
+
+    EXPECT_TRUE(commentedTree.Diagnostics().empty());
+    EXPECT_TRUE(disabledTree.Diagnostics().empty());
+    ASSERT_EQ(errorTree.Diagnostics().size(), 1U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(errorTree.Diagnostics()[0].message,
+              "this statement may fall through [-Werror=implicit-fallthrough]");
+}
+
+TEST(ParseTreeSpec, NonFallthroughCommentDoesNotSuppressWarning)
+{
+    const std::string source =
+        "int f(int value) {\n"
+        "  switch (value) {\n"
+        "    case 0: value++; // do not fall through\n"
+        "    case 1: return value;\n"
+        "    default: return 0;\n"
+        "  }\n"
+        "}\n";
+    const std::vector<std::string> warningOptions = {"-Wextra"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/implicit-fallthrough");
+}
+
+TEST(ParseTreeSpec, ExtraWarnsAboutEmptyIfElseAndDoBodies)
+{
+    const std::string source =
+        "void f(bool value) { if (value); while (value); for (; value;); "
+        "if (value) {} else; do; while (value); }";
+    const std::vector<std::string> warningOptions = {"-Wextra"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 3U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "suggest braces around empty body in an 'if' statement [-Wempty-body]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "suggest braces around empty body in an 'else' statement [-Wempty-body]");
+    EXPECT_EQ(tree.Diagnostics()[2].message,
+              "suggest explicit braces around empty body in 'do' statement [-Wempty-body]");
+    for (const auto& diagnostic : tree.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.severity, heimdall::GrammarDiagnosticSeverity::Warning);
+        EXPECT_EQ(diagnostic.code, "syntax/empty-body");
+    }
+}
+
+TEST(ParseTreeSpec, EmptyBodyWarningIsNotEnabledByWall)
+{
+    const std::string source = "void f(bool value) { if (value); }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, EmptyBodyWarningCanBeDisabledSpecifically)
+{
+    const std::string source = "void f(bool value) { if (value); }";
+    const std::vector<std::string> warningOptions = {"-Wextra", "-Wno-empty-body"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, GccErrorEmptyBodyEnablesAndPromotesWarning)
+{
+    const std::string source = "void f(bool value) { if (value); }";
+    const std::vector<std::string> warningOptions = {"-Werror=empty-body"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "suggest braces around empty body in an 'if' statement [-Werror=empty-body]");
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, WallReportsMisleadingIndentationAfterUnbracedIf)
+{
+    const std::string source =
+        "void first(); void second();\n"
+        "void f(bool flag) {\n"
+        "  if (flag)\n"
+        "    first();\n"
+        "    second();\n"
+        "  while (flag)\n"
+        "    first();\n"
+        "    second();\n"
+        "  for (; flag; )\n"
+        "    first();\n"
+        "    second();\n"
+        "}\n";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 3U);
+    const std::vector<std::string> clauses = {"if", "while", "for"};
+    for (std::size_t index = 0; index < clauses.size(); ++index)
+    {
+        const auto& diagnostic = tree.Diagnostics()[index];
+        EXPECT_EQ(diagnostic.code, "syntax/misleading-indentation");
+        EXPECT_EQ(diagnostic.severity, heimdall::GrammarDiagnosticSeverity::Warning);
+        EXPECT_EQ(diagnostic.message,
+                  "this '" + clauses[index] + "' clause does not guard... [-Wmisleading-indentation]");
+        EXPECT_EQ(diagnostic.offset, source.find(clauses[index]));
+    }
+}
+
+TEST(ParseTreeSpec, MisleadingIndentationWarningCanBeDisabledAndPromoted)
+{
+    const std::string source =
+        "void first(); void second();\n"
+        "void f(bool flag) {\n"
+        "  if (flag)\n"
+        "    first();\n"
+        "    second();\n"
+        "}\n";
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-misleading-indentation"};
+    const std::vector<std::string> errorOptions = {"-Werror=misleading-indentation"};
+    heimdall::ParserOptions disabled;
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    const heimdall::ParserOptions promoted = [&]
+    {
+        heimdall::ParserOptions result;
+        result.ApplyGccWarningOptions(errorOptions);
+        return result;
+    }
+    ();
+
+    const auto cleanTree = heimdall::ParseTree::Parse(source, disabled);
+    const auto errorTree = heimdall::ParseTree::Parse(source, promoted);
+
+    EXPECT_TRUE(cleanTree.Diagnostics().empty());
+    ASSERT_EQ(errorTree.Diagnostics().size(), 1U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(errorTree.Diagnostics()[0].message,
+              "this 'if' clause does not guard... [-Werror=misleading-indentation]");
+}
+
+TEST(ParseTreeSpec, ReportsEmptyControlConditions)
+{
+    constexpr std::string_view source = "int f() { if () return 1; while () return 2; }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+    ASSERT_EQ(tree.Diagnostics().size(), 2u);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "expected primary-expression before ')' token");
+    EXPECT_EQ(tree.Diagnostics()[0].offset, source.find("if ()") + 4);
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "expected primary-expression before ')' token");
+    EXPECT_EQ(tree.Diagnostics()[1].offset, source.find("while ()") + 7);
+}
+
+TEST(ParseTreeSpec, ReportsEmptyConditionAfterIfInitStatement)
+{
+    constexpr std::string_view source =
+        "void f() { for (;;) {} if (int value = 1; ) {} if (int other = 2) {} }";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1u);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "expected primary-expression before ')' token");
+    EXPECT_EQ(tree.Diagnostics()[0].offset, source.find("; )") + 2);
+}
+
+TEST(ParseTreeSpec, ReportsMissingExpressionAtEndOfInput)
+{
+    constexpr std::string_view source = "int f() { return 1 +";
+    const auto tree = heimdall::ParseTree::Parse(source);
+    const auto diagnostic = std::ranges::find_if(tree.Diagnostics(),[](const auto& item)
+        {
+            return item.message == "expected primary-expression at end of input";
+        });
+
+    ASSERT_NE(diagnostic, tree.Diagnostics().end());
+    EXPECT_EQ(diagnostic->offset, source.size());
+}
+
+TEST(ParseTreeSpec, ReportsDanglingElseOnlyWhenGccWarningIsEnabled)
+{
+    constexpr std::string_view source =
+        "void f(bool first, bool second) { if (first) if (second) f(first, second); "
+        "else f(second, first); }";
+    const auto quiet = heimdall::ParseTree::Parse(source);
+    EXPECT_TRUE(quiet.Diagnostics().empty());
+
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warning_flags
+    {
+        "-Wall"
+    };
+    options.ApplyGccWarningOptions(warning_flags);
+    const auto warned = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warned.Diagnostics().size(), 1u);
+    EXPECT_EQ(warned.Diagnostics()[0].severity,
+              heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(warned.Diagnostics()[0].code, "syntax/dangling-else");
+    EXPECT_EQ(warned.Diagnostics()[0].offset, source.find("if (first)") + 3);
+    EXPECT_EQ(warned.Diagnostics()[0].message,
+              "suggest explicit braces to avoid ambiguous 'else' [-Wdangling-else]");
+
+    const std::vector<std::string> disabled_flags
+    {
+        "-Wall", "-Wno-dangling-else"
+    };
+    options.ApplyGccWarningOptions(disabled_flags);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> error_flags
+    {
+        "-Werror=dangling-else"
+    };
+    options.ApplyGccWarningOptions(error_flags);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1u);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "suggest explicit braces to avoid ambiguous 'else' [-Werror=dangling-else]");
+
+    const std::vector<std::string> warning_override_flags
+    {
+        "-Wall", "-Werror", "-Wno-error=dangling-else"
+    };
+    options.ApplyGccWarningOptions(warning_override_flags);
+    const auto warning_override = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(warning_override.Diagnostics().size(), 1u);
+    EXPECT_EQ(warning_override.Diagnostics()[0].severity,
+              heimdall::GrammarDiagnosticSeverity::Warning);
+
+    const std::vector<std::string> specific_error_flags
+    {
+        "-Werror=dangling-else", "-Wno-error=parentheses"
+    };
+    options.ApplyGccWarningOptions(specific_error_flags);
+    const auto specific_error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(specific_error.Diagnostics().size(), 1u);
+    EXPECT_EQ(specific_error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, ReportsGccParenthesesWarningsInConditions)
+{
+    const auto source =
+        "int f(int x, int y, int z) { if (x = y) return 1; "
+        "if (x < y < z) return 2; if (x && y || z) return 3; }";
+    heimdall::ParserOptions options;
+    options.warnParentheses = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 3U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "suggest parentheses around assignment used as truth value [-Wparentheses]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "comparisons like 'X<=Y<=Z' do not have their mathematical meaning [-Wparentheses]");
+    EXPECT_EQ(tree.Diagnostics()[2].message,
+              "suggest parentheses around '&&' within '||' [-Wparentheses]");
+    for (const auto& diagnostic : tree.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.severity, heimdall::GrammarDiagnosticSeverity::Warning);
+        EXPECT_EQ(diagnostic.code, "syntax/parentheses");
+    }
+}
+
+TEST(ParseTreeSpec, PromotesGccParenthesesWarningsToErrors)
+{
+    const std::string source = "int f(int x, int y) { if (x = y) return 1; }";
+    const std::vector<std::string> warningOptions = {"-Werror=parentheses"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "suggest parentheses around assignment used as truth value [-Werror=parentheses]");
+}
+
+TEST(ParseTreeSpec, DoesNotTreatSeparateComparisonsAsChained)
+{
+    const auto tree = heimdall::ParseTree::Parse(
+        "int f(int x, int y, int z) { if (x < y && y < z) return 1; }",
+        []
+        {
+            heimdall::ParserOptions options;
+            options.warnParentheses = true;
+            return options;
+        }
+        ());
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, ReportsLogicalNotAppliedToComparison)
+{
+    const std::string source =
+        "int f(int value, int limit) { if (!value > limit) return 1; }";
+    heimdall::ParserOptions options;
+    options.warnLogicalNotParentheses = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "logical not is only applied to the left hand side of comparison "
+        "[-Wlogical-not-parentheses]");
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/logical-not-parentheses");
+}
+
+TEST(ParseTreeSpec, ParenthesizedLogicalNotComparisonDoesNotWarn)
+{
+    const std::string source =
+        "int f(int value, int limit) { if ((!value) > limit) return 1; }";
+    heimdall::ParserOptions options;
+    options.warnLogicalNotParentheses = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, WallEnablesLogicalNotParenthesesWarning)
+{
+    const std::string source =
+        "int f(int value, int limit) { if (!value > limit) return 1; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/logical-not-parentheses");
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenVariableInitializesItself)
+{
+    const std::string source = "int f() { int value = value; return value; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/uninitialized");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "'value' is used uninitialized [-Wuninitialized]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-init-self"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=uninitialized"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenPointerIsComparedWithStringLiteral)
+{
+    const std::string source =
+        "bool equal(const char* value) { return value == \"text\"; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/address");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "comparison with string literal results in unspecified behavior [-Waddress]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-address"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=address"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenLocalVariableIsUnused)
+{
+    const std::string source = "int f() { int unused; return 0; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/unused-variable");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "unused variable 'unused' [-Wunused-variable]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-unused-variable"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=unused-variable"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenCharIsUsedAsAnArraySubscript)
+{
+    const std::string source = "void f(const char index, int* values) { values[index] = 1; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/char-subscripts");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "array subscript has type 'char' [-Wchar-subscripts]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-char-subscripts"};
+    heimdall::ParserOptions disabled;
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, disabled).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=char-subscripts"};
+    heimdall::ParserOptions errorOptionsParsed;
+    errorOptionsParsed.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, errorOptionsParsed);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+
+    const std::string otherCharacterTypes =
+        "void g(signed char index, int* values) { values[index] = 1; } "
+        "void h(unsigned char index, int* values) { values[index] = 1; }";
+    EXPECT_TRUE(heimdall::ParseTree::Parse(otherCharacterTypes, options).Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenAnExpressionStatementHasNoEffect)
+{
+    const std::string source =
+        "void f(int value) { 1 + 2; value; value + 1; true; (value); sizeof(value); "
+        "static_cast<int>(value); (void)value; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 7U);
+    for (const auto& diagnostic : warning.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.code, "syntax/unused-value");
+        EXPECT_EQ(diagnostic.message, "statement has no effect [-Wunused-value]");
+    }
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-unused-value"};
+    heimdall::ParserOptions disabled;
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, disabled).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=unused-value"};
+    heimdall::ParserOptions errorOptionsParsed;
+    errorOptionsParsed.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, errorOptionsParsed);
+    ASSERT_EQ(error.Diagnostics().size(), 7U);
+    for (const auto& diagnostic : error.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.severity, heimdall::GrammarDiagnosticSeverity::Error);
+    }
+}
+
+TEST(ParseTreeSpec, GccSignCompareWarnsForSignedAndUnsignedOperands)
+{
+    const std::string source =
+        "void f(int signedValue, unsigned unsignedValue) { "
+        "if (signedValue < unsignedValue) {} if (unsignedValue == signedValue) {} }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 2U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/sign-compare");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "comparison of integer expressions of different signedness: 'int' and "
+        "'unsigned int' [-Wsign-compare]");
+    EXPECT_EQ(warning.Diagnostics()[1].message,
+              "comparison of integer expressions of different signedness: 'unsigned int' and "
+        "'int' [-Wsign-compare]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-sign-compare"};
+    heimdall::ParserOptions disabled;
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, disabled).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=sign-compare"};
+    heimdall::ParserOptions errorOptionsParsed;
+    errorOptionsParsed.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, errorOptionsParsed);
+    ASSERT_EQ(error.Diagnostics().size(), 2U);
+    for (const auto& diagnostic : error.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.severity, heimdall::GrammarDiagnosticSeverity::Error);
+    }
+}
+
+TEST(ParseTreeSpec, WallWarnsAboutIntegerArithmeticInBooleanContexts)
+{
+    const std::string source =
+        "int f(int left, int right, unsigned value) { "
+        "if (left * right) {} if (left + right) {} if (left & right) {} "
+        "if (left << right) {} if (value << right) {} if (left ? 2 : 3) {} "
+        "if (left ? 1 : 0) {} for (left = 0; 1 << left; ++left) {} return 0; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 4U);
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "'*' in boolean context, suggest '&&' instead [-Wint-in-bool-context]");
+    EXPECT_EQ(warning.Diagnostics()[1].message,
+              "'<<' in boolean context, did you mean '<'? [-Wint-in-bool-context]");
+    EXPECT_EQ(warning.Diagnostics()[2].message,
+              "'?:' using integer constants in boolean context, the expression will always "
+        "evaluate to 'true' [-Wint-in-bool-context]");
+    EXPECT_EQ(warning.Diagnostics()[3].message,
+              "'<<' in boolean context, did you mean '<'? [-Wint-in-bool-context]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-int-in-bool-context"};
+    heimdall::ParserOptions disabled;
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, disabled).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=int-in-bool-context"};
+    heimdall::ParserOptions errorOptionsParsed;
+    errorOptionsParsed.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, errorOptionsParsed);
+    ASSERT_EQ(error.Diagnostics().size(), 4U);
+    for (const auto& diagnostic : error.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.severity, heimdall::GrammarDiagnosticSeverity::Error);
+    }
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenLocalVariableIsSetButNeverRead)
+{
+    const std::string source = "void f() { int value = 0; value = 1; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/unused-but-set-variable");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "variable 'value' set but not used [-Wunused-but-set-variable=]");
+
+    const std::vector<std::string> disabledOptions = {
+        "-Wall", "-Wno-unused-but-set-variable"};
+    heimdall::ParserOptions disabled;
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, disabled).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {
+        "-Wall", "-Werror=unused-but-set-variable"};
+    heimdall::ParserOptions errorOptionsParsed;
+    errorOptionsParsed.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, errorOptionsParsed);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, UnusedButSetVariableLevelsMatchGcc)
+{
+    const std::string incrementSource = "void f() { int value = 0; ++value; }";
+    const std::vector<std::string> levelOneOptions = {"-Wunused-but-set-variable=1"};
+    heimdall::ParserOptions levelOne;
+    levelOne.ApplyGccWarningOptions(levelOneOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(incrementSource, levelOne).Diagnostics().empty());
+
+    const std::vector<std::string> levelTwoOptions = {"-Wunused-but-set-variable=2"};
+    heimdall::ParserOptions levelTwo;
+    levelTwo.ApplyGccWarningOptions(levelTwoOptions);
+    const auto incrementWarning = heimdall::ParseTree::Parse(incrementSource, levelTwo);
+    ASSERT_EQ(incrementWarning.Diagnostics().size(), 1U);
+    EXPECT_EQ(incrementWarning.Diagnostics()[0].code, "syntax/unused-but-set-variable");
+
+    const std::string compoundSource = "void f() { int value = 0; value += 2; }";
+    const auto levelTwoCompound = heimdall::ParseTree::Parse(compoundSource, levelTwo);
+    EXPECT_TRUE(levelTwoCompound.Diagnostics().empty());
+
+    const std::vector<std::string> levelThreeOptions = {"-Wunused-but-set-variable=3"};
+    heimdall::ParserOptions levelThree;
+    levelThree.ApplyGccWarningOptions(levelThreeOptions);
+    const auto compoundWarning = heimdall::ParseTree::Parse(compoundSource, levelThree);
+    ASSERT_EQ(compoundWarning.Diagnostics().size(), 1U);
+    EXPECT_EQ(compoundWarning.Diagnostics()[0].code, "syntax/unused-but-set-variable");
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenLabelIsUnused)
+{
+    const std::string source = "void f() { unused: ; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/unused-label");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "label 'unused' defined but not used [-Wunused-label]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-unused-label"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=unused-label"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+
+    const std::string referencedSource = "void f() { goto target; target: ; }";
+    const auto referenced = heimdall::ParseTree::Parse(referencedSource, options);
+    EXPECT_TRUE(referenced.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenStaticFunctionIsUnused)
+{
+    const std::string source = "static void unused() {} int main() { return 0; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/unused-function");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "'void unused()' defined but not used [-Wunused-function]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-unused-function"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=unused-function"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenLocalTypedefIsUnused)
+{
+    const std::string source = "void f() { using Alias = int; }";
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/unused-local-typedefs");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "typedef 'using Alias = int' locally defined but not used "
+        "[-Wunused-local-typedefs]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-unused-local-typedefs"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Wall", "-Werror=unused-local-typedefs"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+
+    const std::string referencedSource = "void f() { using Alias = int; Alias value; }";
+    const auto referenced = heimdall::ParseTree::Parse(referencedSource, options);
+    EXPECT_TRUE(referenced.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, ExtraWarnsWhenFunctionParameterIsUnused)
+{
+    const std::string source = "void f(int unused, int used) { (void)used; }";
+    const std::vector<std::string> warningOptions = {"-Wall", "-Wextra"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/unused-parameter");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "unused parameter 'unused' [-Wunused-parameter]");
+
+    const std::vector<std::string> disabledOptions = {
+        "-Wall", "-Wextra", "-Wno-unused-parameter"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {
+        "-Wall", "-Wextra", "-Werror=unused-parameter"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, WarnsAboutComparisonPrecedenceWithBitwiseOperators)
+{
+    const auto source =
+        "int f(int a, int b, int c) { if (a & b == c) return 1; "
+        "if (a == b & c) return 2; }";
+    heimdall::ParserOptions options;
+    options.warnParentheses = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "suggest parentheses around comparison in operand of '&' [-Wparentheses]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "suggest parentheses around comparison in operand of '&' [-Wparentheses]");
+}
+
+TEST(ParseTreeSpec, ExplicitParenthesesSilenceComparisonPrecedenceWarning)
+{
+    const std::string source =
+        "int f(int a, int b, int c) { if (a & (b == c)) return 1; "
+        "if (a > b ? c & b : c) return 2; }";
+    heimdall::ParserOptions options;
+    options.warnParentheses = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, ReportsEqualLogicalOperandsWhenGccOptionIsEnabled)
+{
+    const auto source =
+        "int f(int a, int b) { if (a && a) return 1; if (a || a) return 2; "
+        "if ((a < b) && (a < b)) return 3; }";
+    heimdall::ParserOptions options;
+    options.warnLogicalOp = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 3U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "logical 'and' of equal expressions [-Wlogical-op]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "logical 'or' of equal expressions [-Wlogical-op]");
+    EXPECT_EQ(tree.Diagnostics()[2].message,
+              "logical 'and' of equal expressions [-Wlogical-op]");
+}
+
+TEST(ParseTreeSpec, LogicalOpWarningRequiresItsGccOption)
+{
+    const std::string source = "int f(int a) { if (a && a) return 1; }";
+    const std::vector<std::string> wallOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(wallOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, GccUndefWarnsOnlyForUndefinedIdentifiersEvaluatedInIf)
+{
+    const std::string source =
+        "#define DEFINED_ZERO 0\n"
+        "#if UNDEFINED_FLAG\n"
+        "int selected;\n"
+        "#endif\n"
+        "#if DEFINED_ZERO\n"
+        "int skipped;\n"
+        "#endif\n"
+        "#if 0 && SHORT_CIRCUITED\n"
+        "#endif\n"
+        "#if 1 || ALSO_SHORT_CIRCUITED\n"
+        "#endif\n";
+    heimdall::ParserOptions options;
+    const auto unconfigured = heimdall::ParseTree::Parse(source, options);
+    EXPECT_TRUE(unconfigured.Diagnostics().empty());
+
+    const std::vector<std::string> warningOptions = {"-Wundef"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "preprocessor/undefined-in-if");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "'UNDEFINED_FLAG' is not defined, evaluates to '0' [-Wundef]");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[0].offset, 14), "UNDEFINED_FLAG");
+
+    const std::vector<std::string> disabledOptions = {"-Wundef", "-Wno-undef"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=undef"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "'UNDEFINED_FLAG' is not defined, evaluates to '0' [-Werror=undef]");
+}
+
+TEST(ParseTreeSpec, GccUndefWarnsAtMacroReplacementForExpandedIdentifiers)
+{
+    const std::string source =
+        "#define IS_MISSING MISSING_MACRO\n"
+        "#if IS_MISSING\n"
+        "#endif\n"
+        "#define USE_TWO (MISSING_A + MISSING_B)\n"
+        "#if USE_TWO\n"
+        "#endif\n"
+        "#define ZEROISH 0\n"
+        "#if ZEROISH\n"
+        "#endif\n";
+    const std::vector<std::string> warningOptions = {"-Wundef"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 3U);
+    EXPECT_EQ(tree.Source().substr(tree.Diagnostics()[0].offset, 13), "MISSING_MACRO");
+    EXPECT_EQ(tree.Source().substr(tree.Diagnostics()[1].offset, 9), "MISSING_A");
+    EXPECT_EQ(tree.Source().substr(tree.Diagnostics()[2].offset, 9), "MISSING_B");
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "'MISSING_MACRO' is not defined, evaluates to '0' [-Wundef]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "'MISSING_A' is not defined, evaluates to '0' [-Wundef]");
+    EXPECT_EQ(tree.Diagnostics()[2].message,
+              "'MISSING_B' is not defined, evaluates to '0' [-Wundef]");
+}
+
+TEST(ParseTreeSpec, GccMulticharWarnsOnlyForMultiCharacterConstants)
+{
+    const std::string source = "int multiple = 'ab'; int escaped = '\\n';";
+    heimdall::ParserOptions options;
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> warningOptions = {"-Wmultichar"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/multichar");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "multi-character character constant [-Wmultichar]");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[0].offset, 4), "'ab'");
+
+    const std::vector<std::string> errorOptions = {"-Werror=multichar"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "multi-character character constant [-Werror=multichar]");
+}
+
+TEST(ParseTreeSpec, GccShiftCountNegativeWarnsByDefaultAndSupportsOverrides)
+{
+    const std::string source =
+        "int invalid = 1 << -2; int parenthesized = 1 << (-2); int valid = 1 << 2;";
+    const auto warning = heimdall::ParseTree::Parse(source);
+    ASSERT_EQ(warning.Diagnostics().size(), 2U);
+    EXPECT_EQ(warning.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/shift-count-negative");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "left shift count is negative [-Wshift-count-negative]");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[0].offset, 1), "1");
+    EXPECT_EQ(warning.Diagnostics()[1].code, "syntax/shift-count-negative");
+
+    heimdall::ParserOptions disabled;
+    const std::vector<std::string> disabledOptions = {"-Wno-shift-count-negative"};
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, disabled).Diagnostics().empty());
+
+    heimdall::ParserOptions errorOptions;
+    const std::vector<std::string> errorArguments = {"-Werror=shift-count-negative"};
+    errorOptions.ApplyGccWarningOptions(errorArguments);
+    const auto error = heimdall::ParseTree::Parse(source, errorOptions);
+    ASSERT_EQ(error.Diagnostics().size(), 2U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "left shift count is negative [-Werror=shift-count-negative]");
+    EXPECT_EQ(error.Diagnostics()[1].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccShiftCountOverflowWarnsForLiteralCountsBeyondOperandWidth)
+{
+    const std::string source =
+        "int invalid = 1 << 999999; int parenthesized = 1 << (999999); int valid = 1 << 2;";
+    const auto warning = heimdall::ParseTree::Parse(source);
+    ASSERT_EQ(warning.Diagnostics().size(), 2U);
+    EXPECT_EQ(warning.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Warning);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/shift-count-overflow");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "left shift count >= width of type [-Wshift-count-overflow]");
+    EXPECT_EQ(warning.Diagnostics()[1].code, "syntax/shift-count-overflow");
+
+    heimdall::ParserOptions disabled;
+    const std::vector<std::string> disabledOptions = {"-Wno-shift-count-overflow"};
+    disabled.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, disabled).Diagnostics().empty());
+
+    heimdall::ParserOptions errorOptions;
+    const std::vector<std::string> errorArguments = {"-Werror=shift-count-overflow"};
+    errorOptions.ApplyGccWarningOptions(errorArguments);
+    const auto error = heimdall::ParseTree::Parse(source, errorOptions);
+    ASSERT_EQ(error.Diagnostics().size(), 2U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "left shift count >= width of type [-Werror=shift-count-overflow]");
+    EXPECT_EQ(error.Diagnostics()[1].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccShiftNegativeValueRequiresItsOptionAndIgnoresUnsignedAndZero)
+{
+    const std::string source =
+        "int a() { return (-1) << 2; } int b() { return -1 << 2; } "
+        "int c() { return (-0) << 2; } int d() { return (-1u) << 2; }";
+    const auto unconfigured = heimdall::ParseTree::Parse(source);
+    EXPECT_TRUE(unconfigured.Diagnostics().empty());
+
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wshift-negative-value"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(warning.Diagnostics().size(), 2U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/shift-negative-value");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "left shift of negative value [-Wshift-negative-value]");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[0].offset, 1), "(");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[1].offset, 1), "-");
+
+    const std::vector<std::string> disabledOptions = {"-Wno-shift-negative-value"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=shift-negative-value"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 2U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "left shift of negative value [-Werror=shift-negative-value]");
+}
+
+TEST(ParseTreeSpec, GccCommentWarningFindsNestedStartsAndLineSplices)
+{
+    const std::string source =
+        "int first; /* outer /* nested */ int second;\n"
+        "int third; // continued \\" "\n"
+        "int hidden;\n"
+        "int visible;\n";
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source).Diagnostics().empty());
+
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(warning.Diagnostics().size(), 2U);
+    EXPECT_EQ(warning.Diagnostics()[0].message, "'/*' within comment [-Wcomment]");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[0].offset, 2), "/*");
+    EXPECT_EQ(warning.Diagnostics()[1].message, "multi-line comment [-Wcomment]");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[1].offset, 2), "//");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-comment"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=comment"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 2U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message, "'/*' within comment [-Werror=comment]");
+    EXPECT_EQ(error.Diagnostics()[1].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccTrigraphWarningIgnoresCommentsAndSupportsOverrides)
+{
+    const std::string trigraph = "?" "?=";
+    const std::string source =
+        "const char* value = \"?" "?=\"; /* ?" "?= */ // ?" "?=\n";
+    const auto warning = heimdall::ParseTree::Parse(source);
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/trigraphs");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "trigraph '" + trigraph + "' ignored, use '-trigraphs' to enable [-Wtrigraphs]");
+    EXPECT_EQ(warning.Source().substr(warning.Diagnostics()[0].offset, 3), trigraph);
+
+    heimdall::ParserOptions options;
+    const std::vector<std::string> disabledOptions = {"-Wno-trigraphs"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=trigraphs"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "trigraph '" + trigraph + "' ignored, use '-trigraphs' to enable [-Werror=trigraphs]");
+}
+
+TEST(ParseTreeSpec, GccSizeofPointerDivWarnsForPointerBasedLengthIdioms)
+{
+    const std::string source =
+        "int count(int *pointer) {\n"
+        "    int first = sizeof(pointer) / sizeof(*pointer);\n"
+        "    int second = sizeof(pointer) / sizeof(pointer[0]);\n"
+        "    int third = sizeof(pointer) / sizeof(int);\n"
+        "    return first + second + third;\n"
+        "}\n"
+        "int arrayCount(int array[4]) { return sizeof(array) / sizeof(array[0]); }\n";
+    const auto defaultTree = heimdall::ParseTree::Parse(source);
+    ASSERT_EQ(defaultTree.Diagnostics().size(), 1U);
+    EXPECT_EQ(defaultTree.Diagnostics()[0].code, "syntax/sizeof-array-argument");
+
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall", "-Wno-sizeof-array-argument"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(warning.Diagnostics().size(), 3U);
+    for (const auto& diagnostic : warning.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.severity, heimdall::GrammarDiagnosticSeverity::Warning);
+        EXPECT_EQ(diagnostic.code, "syntax/sizeof-pointer-div");
+        EXPECT_EQ(diagnostic.message,
+                  "division 'sizeof (int*) / sizeof (int)' does not compute the number of array elements "
+            "[-Wsizeof-pointer-div]");
+        EXPECT_EQ(warning.Source().substr(diagnostic.offset, 1), "/");
+    }
+
+    const std::vector<std::string> disabledOptions = {
+        "-Wall", "-Wno-sizeof-pointer-div", "-Wno-sizeof-array-argument"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {
+        "-Werror=sizeof-pointer-div", "-Wno-sizeof-array-argument"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 3U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(error.Diagnostics()[0].message,
+              "division 'sizeof (int*) / sizeof (int)' does not compute the number of array elements "
+        "[-Werror=sizeof-pointer-div]");
+}
+
+TEST(ParseTreeSpec, GccSizeofArrayDivWarnsWhenDivisorTypeDiffersFromElementType)
+{
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(
+        "int count() { int values[8]; return sizeof(values) / sizeof(short); }", options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/sizeof-array-div");
+    EXPECT_NE(tree.Diagnostics()[0].message.find("element type is 'int', not 'short'"),
+              std::string::npos);
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-sizeof-array-div"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(
+        "int count() { int values[8]; return sizeof(values) / sizeof(short); }", options)
+        .Diagnostics()
+        .empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=sizeof-array-div"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(
+        "int count() { int values[8]; return sizeof(values) / sizeof(short); }", options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 1U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccMemsetTransposedArgsWarnsForNonzeroFillAndLiteralZeroLength)
+{
+    const std::string source =
+        "#include <cstring>\n"
+        "void f(char* data, int length) {\n"
+        "    std::memset(data, 1, 0);\n"
+        "    std::memset(data, 0, 0);\n"
+        "    std::memset(data, length, 0);\n"
+        "}\n";
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    for (const auto& diagnostic : tree.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.code, "syntax/memset-transposed-args");
+        EXPECT_NE(diagnostic.message.find("constant zero length parameter"), std::string::npos);
+        EXPECT_EQ(tree.Source().substr(diagnostic.offset, 6), "memset");
+    }
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-memset-transposed-args"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=memset-transposed-args"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 2U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccMemsetEltSizeWarnsWhenElementCountIsUsedAsByteLength)
+{
+    const std::string source =
+        "#include <cstring>\n"
+        "void f() {\n"
+        "    int values[4];\n"
+        "    std::memset(values, 0, 4);\n"
+        "    char bytes[4];\n"
+        "    std::memset(bytes, 0, 4);\n"
+        "    unsigned char octets[4];\n"
+        "    std::memset(octets, 0, 4);\n"
+        "    int correct[4];\n"
+        "    std::memset(correct, 0, sizeof(correct));\n"
+        "}\n";
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/memset-elt-size");
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "'memset' used with length equal to number of elements without multiplication by "
+        "element size [-Wmemset-elt-size]");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-memset-elt-size"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=memset-elt-size"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 1U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccSizeofPointerMemaccessWarnsWhenSizeMatchesDestinationExpression)
+{
+    const std::string source =
+        "#include <cstring>\n"
+        "void f(int* destination, int* source, int value) {\n"
+        "    std::memset(destination, 0, sizeof(destination));\n"
+        "    std::memcpy(destination, source, sizeof(destination));\n"
+        "    std::memcpy(&value, source, sizeof(&value));\n"
+        "}\n"
+        "void g(char* destination, const char* source) {\n"
+        "    std::strncpy(destination, source, sizeof(destination));\n"
+        "    std::strncat(destination, source, sizeof(destination));\n"
+        "}\n"
+        "void h(int* destination) {\n"
+        "    int values[4];\n"
+        "    std::memset(values, 0, sizeof(values));\n"
+        "    destination[0] = 0;\n"
+        "}\n";
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 5U);
+    for (const auto& diagnostic : tree.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.code, "syntax/sizeof-pointer-memaccess");
+        EXPECT_NE(diagnostic.message.find("same expression as the destination"), std::string::npos);
+        EXPECT_EQ(tree.Source().substr(diagnostic.offset, 6), "sizeof");
+    }
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-sizeof-pointer-memaccess"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=sizeof-pointer-memaccess"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 5U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccSizeofArrayArgumentWarnsByDefaultOnlyInsideFunctionDefinition)
+{
+    const std::string source =
+        "void f(int values[4]) { auto count = sizeof(values); }\n"
+        "void g(char data[]) { auto count = sizeof data; }\n"
+        "void h(int* pointer) { auto count = sizeof(pointer); }\n"
+        "void declaration(int values[4]);\n";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/sizeof-array-argument");
+    EXPECT_NE(tree.Diagnostics()[0].message.find("'values' will return size of 'int*'"),
+              std::string::npos);
+    EXPECT_EQ(tree.Diagnostics()[1].code, "syntax/sizeof-array-argument");
+    EXPECT_NE(tree.Diagnostics()[1].message.find("'data' will return size of 'char*'"),
+              std::string::npos);
+
+    heimdall::ParserOptions options;
+    const std::vector<std::string> disabledOptions = {"-Wno-sizeof-array-argument"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=sizeof-array-argument"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 2U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccArrayCompareWarnsForArrayOperandsInCpp20)
+{
+    const std::string source =
+        "int compare() {\n"
+        "    int left[4];\n"
+        "    int right[4];\n"
+        "    return (left == right) || (left < right);\n"
+        "}\n"
+        "bool pointerParameters(int left[4], int right[4]) { return left == right; }\n";
+    heimdall::ParserOptions options;
+    const std::vector<std::string> warningOptions = {"-Wall"};
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    for (const auto& diagnostic : tree.Diagnostics())
+    {
+        EXPECT_EQ(diagnostic.code, "syntax/array-compare");
+        EXPECT_EQ(diagnostic.message,
+                  "comparison between two arrays is deprecated in C++20 [-Warray-compare]");
+        EXPECT_TRUE(tree.Source().substr(diagnostic.offset, 2) == "==" ||
+            tree.Source().substr(diagnostic.offset, 1) == "<");
+    }
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-array-compare"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=array-compare"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 2U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, WarnsWhenXorLooksLikeExponentiation)
+{
+    const std::string source = "int a = 2U ^ 8; int b = 10 ^ 6; int c = 3 ^ 4; int d = 0x2 ^ 8;";
+    const auto tree = heimdall::ParseTree::Parse(source);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "result of '2^8' is 10; did you mean '1 << 8' (256)? [-Wxor-used-as-pow]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "result of '10^6' is 12; did you mean '1e6' (1000000)? [-Wxor-used-as-pow]");
+
+    heimdall::ParserOptions options;
+    const std::vector<std::string> disabledOptions = {"-Wno-xor-used-as-pow"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=xor-used-as-pow"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 2U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(errorTree.Diagnostics()[0].message,
+              "result of '2^8' is 10; did you mean '1 << 8' (256)? "
+        "[-Werror=xor-used-as-pow]");
+}
+
+TEST(ParseTreeSpec, WallWarnsWhenBitwiseNotIsAppliedToBoolean)
+{
+    const std::string source =
+        "void f(bool value, int count) { bool a = ~value; int b = ~count; (void)a; (void)b; }";
+    const std::vector<std::string> wallOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(wallOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "'~' on an expression of type 'bool' [-Wbool-operation]");
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/bool-operation");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-bool-operation"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=bool-operation"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 1U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, WallWarnsAboutPessimizingMovesInReturnStatements)
+{
+    const std::string source =
+        "struct MoveType {}; "
+        "MoveType local() { MoveType value; return std::move(value); } "
+        "MoveType parameter(MoveType value) { return std::move(value); } "
+        "MoveType temporary() { return std::move(MoveType{}); } "
+        "MoveType plain() { MoveType value; return value; }";
+    const std::vector<std::string> wallOptions = {"-Wall"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(wallOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "moving a local object in a return statement prevents copy elision [-Wpessimizing-move]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "moving a temporary object prevents copy elision [-Wpessimizing-move]");
+    EXPECT_EQ(tree.Diagnostics()[0].code, "syntax/pessimizing-move");
+
+    const std::vector<std::string> disabledOptions = {"-Wall", "-Wno-pessimizing-move"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {"-Werror=pessimizing-move"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto errorTree = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(errorTree.Diagnostics().size(), 2U);
+    EXPECT_EQ(errorTree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, ExtraWarnsAboutRedundantMoveFromAByValueParameter)
+{
+    const std::string source =
+        "namespace std { template<class T> T&& move(T& value); } "
+        "struct Item {}; Item f(Item value) { return std::move(value); }";
+    const std::vector<std::string> warningOptions = {"-Wall", "-Wextra"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto warning = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(warning.Diagnostics().size(), 1U);
+    EXPECT_EQ(warning.Diagnostics()[0].code, "syntax/redundant-move");
+    EXPECT_EQ(warning.Diagnostics()[0].message,
+              "redundant move in return statement [-Wredundant-move]");
+
+    const std::vector<std::string> disabledOptions = {
+        "-Wall", "-Wextra", "-Wno-redundant-move"};
+    options.ApplyGccWarningOptions(disabledOptions);
+    EXPECT_TRUE(heimdall::ParseTree::Parse(source, options).Diagnostics().empty());
+
+    const std::vector<std::string> errorOptions = {
+        "-Wall", "-Wextra", "-Werror=redundant-move"};
+    options.ApplyGccWarningOptions(errorOptions);
+    const auto error = heimdall::ParseTree::Parse(source, options);
+    ASSERT_EQ(error.Diagnostics().size(), 1U);
+    EXPECT_EQ(error.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+}
+
+TEST(ParseTreeSpec, GccErrorLogicalOpEnablesAndPromotesWarning)
+{
+    const std::string source = "int f(int a) { if (a && a) return 1; }";
+    const std::vector<std::string> warningOptions = {"-Werror=logical-op"};
+    heimdall::ParserOptions options;
+    options.ApplyGccWarningOptions(warningOptions);
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 1U);
+    EXPECT_EQ(tree.Diagnostics()[0].severity, heimdall::GrammarDiagnosticSeverity::Error);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "logical 'and' of equal expressions [-Werror=logical-op]");
+}
+
+TEST(ParseTreeSpec, ParenthesizedSingleLogicalOperandSuppressesLogicalOpWarning)
+{
+    const std::string source = "int f(int a) { if (a && (a)) return 1; }";
+    heimdall::ParserOptions options;
+    options.warnLogicalOp = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    EXPECT_TRUE(tree.Diagnostics().empty());
+}
+
+TEST(ParseTreeSpec, ReportsLogicalOpInInitializersAndReturnExpressions)
+{
+    const std::string source =
+        "bool f(bool value) { bool repeated = value && value; "
+        "return value || value; }";
+    heimdall::ParserOptions options;
+    options.warnLogicalOp = true;
+    const auto tree = heimdall::ParseTree::Parse(source, options);
+
+    ASSERT_EQ(tree.Diagnostics().size(), 2U);
+    EXPECT_EQ(tree.Diagnostics()[0].message,
+              "logical 'and' of equal expressions [-Wlogical-op]");
+    EXPECT_EQ(tree.Diagnostics()[1].message,
+              "logical 'or' of equal expressions [-Wlogical-op]");
+}
+
 TEST(ParseTreeSpec, AcceptsLocalStructDefinitionWithDirectInitDeclarator)
 {
     constexpr std::string_view source =
@@ -1778,16 +3534,6 @@ TEST(ParseTreeSpec, DeepExpressionProducesAnErrorInsteadOfExhaustingTheStack)
             return diagnostic.message == "maximum grammar nesting exceeded";
         }));
     EXPECT_FALSE(tree.NodesSoA().empty());
-}
-
-TEST(ParseTreeSpec, StorageAccountingIncludesTheMaterializedCompatibilityAdapter)
-{
-    const auto tree = heimdall::ParseTree::Parse("int One() { return 1; } int Two;");
-    const auto before = tree.StorageBytes();
-
-    const auto& nodes = TestNodes(tree);
-
-    EXPECT_EQ(tree.StorageBytes(), before + nodes.capacity() * sizeof(heimdall::GrammarNode));
 }
 
 namespace

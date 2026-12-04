@@ -158,8 +158,7 @@ PenaltyIndentedWhitespace: 1
 ## Key conventions
 
 - **simdjson is always PRIVATE** — it must never appear in public headers or propagate through `target_link_libraries(... PUBLIC ...)`.
-- **ParseTree uses SoA** (`GrammarNodeSoA`) in hot paths. Use `tree.NodesSoA()` with column accessors (`soa.Kind(i)`, `soa.Parent(i)`, etc.). `Nodes()` (AoS) is a lazy compatibility layer for cold paths/tests only — see `docs/DOD_MIGRATION_GUIDE.md`.
-- **No `Nodes()` in hot loops** — it mutates `mutable` members and is not thread-safe.
+- **ParseTree uses SoA** (`GrammarNodeSoA`) in hot paths. Use `tree.NodesSoA()` with column accessors (`soa.Kind(i)`, `soa.Parent(i)`, etc.). The former AoS `Nodes()` adapter was removed — see `docs/DOD_MIGRATION_GUIDE.md`.
 - **Formatter** only does brace-depth indentation; it does not reflow lines or normalize spacing.
   - Default brace style is **Allman**: `{` starts on its own line (`new Node {` → `new Node\n{`). `};` stays together on the last line.
   - Struct initializers break across lines when they don't fit: `new Node{.a=1,.b=2}` → `new Node\n{ .a = 1, .b = 2 }\n};`

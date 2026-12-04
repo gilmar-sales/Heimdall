@@ -336,7 +336,7 @@ if (Python3_Interpreter_FOUND)
       NAME LspCliRenameSmoke
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/LspCliRenameSmoke.py"
               "$<TARGET_FILE:heimdall-lsp>" "${PROJECT_BINARY_DIR}/compile_commands.json"
-              "${PROJECT_SOURCE_DIR}/src/cli.cpp"
+              "${PROJECT_SOURCE_DIR}/src/Reporting.cpp"
     )
   endif ()
   add_test(

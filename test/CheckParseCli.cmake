@@ -10,7 +10,7 @@ execute_process(
 if (NOT good_result EQUAL 0)
   message(FATAL_ERROR "expected heimdall parse on valid file to exit 0; got ${good_result}\nstdout:\n${good_output}\nstderr:\n${good_error}")
 endif ()
-if (NOT good_output MATCHES "0 syntax errors")
+if (NOT good_output MATCHES "0 syntax diagnostics")
   message(FATAL_ERROR "expected clean parse summary\nstdout:\n${good_output}\nstderr:\n${good_error}")
 endif ()
 

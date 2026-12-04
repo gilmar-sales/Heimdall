@@ -55,8 +55,8 @@ namespace heimdall
 	/**
 	 * Rename of an entity declared or used in several files. It edits an occurrence only
 	 * when the index resolved it to that exact entity, and it refuses (with the reason) when
-	 * any occurrence of the same spelling anywhere in the project is unresolved, ambiguous,
-	 * inside a preprocessor directive or unclassified, when the entity is an operator,
+	 * an occurrence cannot be tied to one include-visible entity, is inside a preprocessor
+	 * directive or unclassified, when the entity is an operator,
 	 * or when re-indexing the edited files changes what any name refers to. Constructors
 	 * select their class; supported virtual overrides are renamed as one complete family.
 	 */

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <iterator>
 #include <numeric>
+#include <optional>
 #include <utility>
 
 #include <Heimdall/CompletionRanking.hpp>
@@ -182,11 +183,95 @@ namespace heimdall
 	{
 		if (!context.Valid())
 			return {};
-		auto diagnostics = engine.Analyze(context.Syntax());
+		const RuleEngine* activeEngine = &engine;
+		std::optional<RuleEngine> gccEngine;
+		const auto& parserOptions = context.Snapshot().Options(context.Document());
+		if (parserOptions.gccWarningContext)
+		{
+			auto options = engine.Options();
+			options.overrides.push_back({"cpp/missing-return", parserOptions.warnReturnType,
+					parserOptions.errorReturnType ? Severity::Error : Severity::Warning});
+			gccEngine.emplace(std::move(options));
+			activeEngine = & *gccEngine;
+		}
+
+		auto diagnostics = activeEngine->Analyze(context.Syntax());
 		if (semantic)
 		{
-			auto analyzed = detail::AnalyzeSelectedSemantic(context, engine, project);
-			analyzed      = engine.ApplyPolicy(std::move(analyzed), context.Syntax());
+			auto analyzed = detail::AnalyzeSelectedSemantic(context, *activeEngine, project);
+			if (parserOptions.gccWarningContext && parserOptions.warnReturnType)
+			{
+				const auto& tree   = context.Syntax();
+				const auto& nodes  = tree.NodesSoA();
+				const auto& tokens = tree.Tokens();
+				for (auto& diagnostic : analyzed)
+				{
+					if (diagnostic.code != "cpp/missing-return")
+					{
+						continue;
+					}
+
+					std::size_t function = nodes.size();
+					for (std::size_t node = 0; node < nodes.size(); ++node)
+					{
+						if (nodes.Kind(node) != GrammarKind::FunctionDefinition)
+						{
+							continue;
+						}
+
+						const auto first = static_cast<std::size_t>(nodes.FirstToken(node));
+						const auto past  = std::min(first + nodes.TokenCount(node), tokens.size());
+						if (first < past && tokens[first].offset <= diagnostic.offset &&
+							diagnostic.offset <= tokens[past - 1].offset + tokens[past - 1].length)
+						{
+							function = node;
+							break;
+						}
+					}
+
+					if (function == nodes.size())
+					{
+						continue;
+					}
+
+					bool hasReturn = false;
+					for (std::size_t node = 0; node < nodes.size() && !hasReturn; ++node)
+					{
+						if (nodes.Kind(node) != GrammarKind::ReturnStatement)
+						{
+							continue;
+						}
+
+						auto ancestor = static_cast<std::size_t>(nodes.Parent(node));
+						while (ancestor < nodes.size())
+						{
+							if (ancestor == function)
+							{
+								hasReturn = true;
+								break;
+							}
+
+							const auto kind = nodes.Kind(ancestor);
+							if (kind == GrammarKind::FunctionDefinition ||
+								kind == GrammarKind::LambdaExpression)
+							{
+								break;
+							}
+
+							ancestor = nodes.Parent(ancestor);
+						}
+					}
+
+					const auto option = parserOptions.errorReturnType ? "-Werror=return-type"
+					: "-Wreturn-type";
+					diagnostic.message = hasReturn
+					? "control reaches end of non-void function [" + std::string(option) + "]"
+					: "no return statement in function returning non-void [" +
+						std::string(option) + "]";
+				}
+			}
+
+			analyzed = activeEngine->ApplyPolicy(std::move(analyzed), context.Syntax());
 			diagnostics.insert(diagnostics.end(), std::make_move_iterator(analyzed.begin()),
 				std::make_move_iterator(analyzed.end()));
 		}

@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 
 root = pathlib.Path(tempfile.mkdtemp(prefix="heimdall-index-rename-"))
@@ -117,9 +118,13 @@ try:
                                                              "position": {"line": 0, "character": 25}}, True)
     assert "error" not in prepared_constant, prepared_constant
     assert prepared_constant["result"]["placeholder"] == "kVirtualish", prepared_constant
-    constant = send("textDocument/rename", {"textDocument": {"uri": rules_uri},
-                                            "position": {"line": 0, "character": 25},
-                                            "newName": "VIRTUALISH"}, True)
+    for _ in range(10):
+        constant = send("textDocument/rename", {"textDocument": {"uri": rules_uri},
+                                                "position": {"line": 0, "character": 25},
+                                                "newName": "VIRTUALISH"}, True)
+        if constant.get("error", {}).get("code") != -32803:
+            break
+        time.sleep(0.1)
     assert "error" not in constant, constant
     assert len(constant["result"]["documentChanges"]) == 1, constant
     assert all(edit["newText"] == "VIRTUALISH"

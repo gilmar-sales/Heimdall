@@ -12,7 +12,7 @@
 
 ## Status
 
-All production code is migrated; `Nodes()` remains only in cold paths and tests.
+All code is migrated; the AoS adapter `ParseTree::Nodes()` and the `GrammarNode` struct have been removed.
 
 | File | Status |
 |------|--------|
@@ -28,13 +28,7 @@ All production code is migrated; `Nodes()` remains only in cold paths and tests.
 | `semantic/src/IncludeWhatYouUse.cpp` | DONE |
 | `semantic/src/detail/TokenView.hpp` | DONE |
 | `bench/src/ParserBench.cpp`, `bench/src/DocumentMemoryBench.cpp` | DONE (memory bench now sums the 5 column capacities and no longer forces the AoS build) |
-| `src/Pipeline.cpp` | Kept on `Nodes()` — one-shot export of every field (`--parse` output), cold |
-| `bench/src/ParserTruncationFuzz.cpp` | Kept on `Nodes()` — cold |
-| `test/src/*Spec.cpp` using `ParseTree::Nodes()` | Kept on `Nodes()` on purpose: they exercise the compatibility layer. `ParseTreeSpec` additionally asserts SoA ≡ AoS |
-
-Not affected (the earlier draft of this guide listed them by mistake):
-`SyntaxTreeBench.cpp`, `SyntaxTreeSpec.cpp`. They use `SyntaxTree::Nodes()`
-(`GreenNode`), a different type.
+| `src/Pipeline.cpp`, `bench/src/ParserTruncationFuzz.cpp`, `test/src/*Spec.cpp` | DONE (use `NodesSoA()` accessors) |
 
 ---
 
@@ -97,18 +91,9 @@ Store `const GrammarNodeSoA &nodes` (see `Flow.cpp`, `Typer.cpp`) and use
 
 ---
 
-## Compatibility Layer
-`ParseTree::Nodes()` still returns `const std::vector<GrammarNode>&`:
-
-- **Lazy**: first call builds the AoS copy from the SoA (`O(N)`, once).
-- Rebuilt only while `m_nodes_aos_dirty` is set by the parser.
-- **Use for**: cold paths, tests, external consumers.
-- **Thread-safety caveat**: the lazy build mutates `mutable` members inside a
-  `const` accessor. Calling `Nodes()` for the first time concurrently on a tree
-  shared between threads (LSP worker pool) is a data race. Hot/shared code must
-  use `NodesSoA()`, which is read-only.
-
-Do **not** remove `GrammarNode` — it is public API.
+## Removed Compatibility Layer
+`ParseTree::Nodes()` (lazy AoS copy), `GrammarNode`, and the per-tree mutex that
+guarded the copy no longer exist. `NodesSoA()` is read-only and thread-safe.
 
 ---
 
@@ -136,7 +121,6 @@ for (std::uint32_t idx : tree.IdentifierTokens()) {
 ## Verification Checklist
 - [x] No `Nodes()` in hot loops of `core/`, `semantic/`, `lsp/`
 - [x] Kind comparisons through `soa.Kind(i)` / `View::GetKind()`
-- [x] `ParseTreeSpec.SoaColumnsMatchTheAosCompatibilityView`
 - [x] `ParseTreeSpec.AuxiliaryTokenIndicesMatchTokenKinds`
 - [x] Full suite: `ctest --test-dir build` (build with `-DHEIMDALL_BUILD_TESTS=ON`)
 - [ ] Run `ParserBench` / `CompletionBench` before and after on the target machine
@@ -148,7 +132,7 @@ for (std::uint32_t idx : tree.IdentifierTokens()) {
 |--------|--------|
 | `kind` filter loop (10k nodes) | several × faster (single dense u8 column) |
 | Parent walk (depth 8) | fewer cache lines per step (kind + parent only) |
-| Memory/node | 17 B (SoA) vs 20 B (AoS); AoS only allocated if `Nodes()` is called |
+| Memory/node | 17 B (SoA) vs 20 B (former AoS) |
 
 Record measured numbers here once the benchmarks have been run.
 

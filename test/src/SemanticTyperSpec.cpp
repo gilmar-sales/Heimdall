@@ -1071,7 +1071,7 @@ TEST(Typer, NodeTypeCoversEveryExpression)
             ++binary;
             EXPECT_EQ(typed.types.Spell(typed.types.NodeType(node)), "long");
         }
-        else if (nodes[node].kind == heimdall::GrammarKind::RecordDefinition)
+        else if (nodes[node].GetKind() == heimdall::GrammarKind::RecordDefinition)
         {
             EXPECT_EQ(typed.types.NodeType(node), heimdall::TypeTable::Unknown);
         }

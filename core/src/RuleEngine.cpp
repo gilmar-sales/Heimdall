@@ -78,6 +78,101 @@ namespace heimdall
 			return has_letter;
 		}
 
+		bool IsAsciiUpper(char character)
+		{
+			return character >= 'A' && character <= 'Z';
+		}
+
+		bool IsAsciiLower(char character)
+		{
+			return character >= 'a' && character <= 'z';
+		}
+
+		std::string ToScreamingSnakeCase(std::string_view name)
+		{
+			if (name.size() > 1 && name.front() == 'k' &&
+				(IsAsciiUpper(name[1]) || name[1] == '_'))
+			{
+				name.remove_prefix(name[1] == '_' ? 2 : 1);
+			}
+
+			std::string result;
+			result.reserve(name.size() * 2);
+			for (std::size_t i = 0; i < name.size(); ++i)
+			{
+				const char current = name[i];
+				if (current == '_')
+				{
+					if (!result.empty() && result.back() != '_')
+					{
+						result.push_back('_');
+					}
+
+					continue;
+				}
+
+				if (!IsAsciiUpper(current) && !IsAsciiLower(current) &&
+					!(current >= '0' && current <= '9'))
+				{
+					return {};
+				}
+
+				const bool previous_is_lower = i > 0 && IsAsciiLower(name[i - 1]);
+				const bool previous_is_digit = i > 0 && name[i - 1] >= '0' && name[i - 1] <= '9';
+				const bool next_is_lower     = i + 1 < name.size() && IsAsciiLower(name[i + 1]);
+				const bool previous_is_upper = i > 0 && IsAsciiUpper(name[i - 1]);
+				const bool word_boundary = IsAsciiUpper(current) &&
+					(previous_is_lower || previous_is_digit ||(previous_is_upper&& next_is_lower));
+				if (word_boundary && !result.empty() && result.back() != '_')
+				{
+					result.push_back('_');
+				}
+
+				result.push_back(IsAsciiLower(current) ? static_cast<char>(current - 'a' + 'A') : current);
+			}
+
+			while (!result.empty() && result.back() == '_')
+			{
+				result.pop_back();
+			}
+
+			if (!result.empty() && (result.front() == '_' ||
+				(result.front() >= '0' && result.front() <= '9')))
+			{
+				return {};
+			}
+
+			return result;
+		}
+
+		std::string ExpectedConstantName(std::string_view name, ConstantNameCasing casing)
+		{
+			const std::string screaming = ToScreamingSnakeCase(name);
+			if (screaming.empty() || casing == ConstantNameCasing::ScreamingSnakeCase)
+			{
+				return screaming;
+			}
+
+			std::string result = "k";
+			result.reserve(screaming.size() + 1);
+			bool capitalize = true;
+			for (const char character : screaming)
+			{
+				if (character == '_')
+				{
+					capitalize = true;
+					continue;
+				}
+
+				result.push_back(capitalize ||!IsAsciiUpper(character)
+					? character
+					: static_cast<char>(character - 'A' + 'a'));
+				capitalize = false;
+			}
+
+			return result;
+		}
+
 		Diagnostic MakeDiagnostic(
 			RuleId rule,
 			std::string code,
@@ -1493,12 +1588,21 @@ namespace heimdall
 					return;
 				}
 
+				std::string replacement = ExpectedConstantName(name, m_options.constant_name_casing);
 				const std::string expected = m_options.constant_name_casing == ConstantNameCasing::KPrefix
 				? "kUpperCamelCase with a 'k' prefix"
 				: "SCREAMING_SNAKE_CASE";
-				diagnostics.push_back(MakeDiagnostic(RuleId::ConstantNaming, "cpp/constant-naming",
+				auto diagnostic = MakeDiagnostic(RuleId::ConstantNaming, "cpp/constant-naming",
 					"constant '" + std::string(name) + "' should use " + expected,
-					offset, length, lines.Lookup(offset), {0, 0, ""}, false));
+					offset, length, lines.Lookup(offset), {offset, length, replacement},
+					!replacement.empty());
+				if (diagnostic.has_fix)
+				{
+					diagnostic.fix_is_safe = false;
+					diagnostic.fix_title   = "Rename constant to " + replacement;
+				}
+
+				diagnostics.push_back(std::move(diagnostic));
 			};
 
 			for (const auto& directive : directives)
@@ -1666,7 +1770,8 @@ namespace heimdall
 					}
 				}
 
-				if (has_initializer && !is_indirect && !auto_call_initializer &&
+				if (has_initializer && !is_indirect &&
+					(!auto_call_initializer || word == "constexpr") &&
 					initializer_is_constant && name < tokens.size())
 				{
 					report(tokens[name].offset, tokens[name].length,

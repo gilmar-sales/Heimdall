@@ -12,6 +12,9 @@ _deps
 node_modules/
 
 vscode-extension/.heimdall-dev
+openidea-extension/target/
+openidea-extension/dist/
+*.oiplugin
 
 out/
 cmake-build-*/

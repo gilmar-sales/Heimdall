@@ -71,6 +71,10 @@ namespace heimdall::cli
 		{
 			return severity == heimdall::Severity::Error ? "error" : "warning";
 		};
+		const auto grammar_severity_name = [](heimdall::GrammarDiagnosticSeverity severity)
+		{
+			return severity == heimdall::GrammarDiagnosticSeverity::Error ? "error" : "warning";
+		};
 		if (options.command == Command::Parse && options.json)
 		{
 			std::cout << '[';
@@ -118,10 +122,12 @@ namespace heimdall::cli
 
 					first_diag = false;
 					std::cout << "{\"line\":" << diagnostic.line << ",\"column\":"
-					<< diagnostic.column << ",\"severity\":\"error\",\"code\":\""
+					<< diagnostic.column << ",\"severity\":\""
+					<< grammar_severity_name(diagnostic.severity) << "\",\"code\":\""
 					<< JsonEscape(diagnostic.code) << "\",\"message\":\""
 					<< JsonEscape(diagnostic.message) << "\"}";
-					has_diagnostics = true;
+					has_diagnostics |=
+						diagnostic.severity == heimdall::GrammarDiagnosticSeverity::Error;
 				}
 
 				std::cout << "]}";
@@ -185,7 +191,8 @@ namespace heimdall::cli
 					first = false;
 					std::cout << "{\"file\":\"" << JsonEscape(result.path.string())
 					<< "\",\"line\":" << diagnostic.line << ",\"column\":"
-					<< diagnostic.column << ",\"severity\":\"warning\",\"code\":\""
+					<< diagnostic.column << ",\"severity\":\""
+					<< grammar_severity_name(diagnostic.severity) << "\",\"code\":\""
 					<< JsonEscape(diagnostic.code) << "\",\"message\":\""
 					<< JsonEscape(diagnostic.message) << "\"}";
 					has_diagnostics = true;
@@ -201,7 +208,8 @@ namespace heimdall::cli
 					first = false;
 					std::cout << "{\"file\":\"" << JsonEscape(result.path.string())
 					<< "\",\"line\":" << diagnostic.line << ",\"column\":"
-					<< diagnostic.column << ",\"severity\":\"error\",\"code\":\""
+					<< diagnostic.column << ",\"severity\":\""
+					<< grammar_severity_name(diagnostic.severity) << "\",\"code\":\""
 					<< JsonEscape(diagnostic.code) << "\",\"message\":\""
 					<< JsonEscape(diagnostic.message) << "\"}";
 					has_diagnostics = true;
@@ -224,14 +232,16 @@ namespace heimdall::cli
 				for (const auto& diagnostic : result.syntax_diagnostics)
 				{
 					std::cout << result.path.string() << ':' << diagnostic.line << ':'
-					<< diagnostic.column << ": error " << diagnostic.code << ": "
+					<< diagnostic.column << ": " << grammar_severity_name(diagnostic.severity)
+					<< ' ' << diagnostic.code << ": "
 					<< diagnostic.message << '\n';
+					has_diagnostics |=
+						diagnostic.severity == heimdall::GrammarDiagnosticSeverity::Error;
 				}
 
-				has_diagnostics |=!result.syntax_diagnostics.empty();
 				std::cout << result.path.string() << ": parsed " << result.nodes.size()
 				<< " nodes (standard " << result.standard_name
-				<< "): " << result.syntax_diagnostics.size() << " syntax errors\n";
+				<< "): " << result.syntax_diagnostics.size() << " syntax diagnostics\n";
 			}
 		}
 		else
@@ -299,14 +309,16 @@ namespace heimdall::cli
 				for (const auto& diagnostic : result.semantic_diagnostics)
 				{
 					std::cout << result.path.string() << ':' << diagnostic.line << ':'
-					<< diagnostic.column << ": warning " << diagnostic.code << ": "
+					<< diagnostic.column << ": " << grammar_severity_name(diagnostic.severity)
+					<< ' ' << diagnostic.code << ": "
 					<< diagnostic.message << '\n';
 				}
 
 				for (const auto& diagnostic : result.syntax_diagnostics)
 				{
 					std::cout << result.path.string() << ':' << diagnostic.line << ':'
-					<< diagnostic.column << ": error " << diagnostic.code << ": "
+					<< diagnostic.column << ": " << grammar_severity_name(diagnostic.severity)
+					<< ' ' << diagnostic.code << ": "
 					<< diagnostic.message << '\n';
 				}
 

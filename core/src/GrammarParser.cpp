@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory_resource>
+#include <optional>
 #include <stop_token>
 #include <string>
 #include <string_view>
@@ -187,10 +190,245 @@ namespace heimdall
 				m_names_hash = m_names_hash * kMacroHashMix ^ resolver->Fingerprint();
 			}
 
+			if (tree.mWarnDanglingElse)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x9E3779B97F4A7C15ULL;
+			}
+
+			if (tree.mErrorDanglingElse)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xD1B54A32D192ED03ULL;
+			}
+
+			if (tree.mWarnParentheses)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x94D049BB133111EBULL;
+			}
+
+			if (tree.mErrorParentheses)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xBF58476D1CE4E5B9ULL;
+			}
+
+			if (tree.mWarnLogicalNotParentheses)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x632BE59BD9B4E019ULL;
+			}
+
+			if (tree.mErrorLogicalNotParentheses)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x8CB92BA72F3D8DD7ULL;
+			}
+
+			if (tree.mWarnLogicalOp)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xDB4F0B9175AE2165ULL;
+			}
+
+			if (tree.mErrorLogicalOp)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xBBE0563303A4615FULL;
+			}
+
+			if (tree.mWarnSwitchDefault)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xA24BAED4963EE407ULL;
+			}
+
+			if (tree.mErrorSwitchDefault)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x9FB21C651E98DF25ULL;
+			}
+
+			if (tree.mWarnEmptyBody)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xB7E151628AED2A6BULL;
+			}
+
+			if (tree.mErrorEmptyBody)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xC6EF372FE94F82BEULL;
+			}
+
+			if (tree.mWarnMisleadingIndentation)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xA0761D6478BD642FULL;
+			}
+
+			if (tree.mErrorMisleadingIndentation)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xE7037ED1A0B428DBULL;
+			}
+
+			if (tree.mWarnImplicitFallthrough)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x8EBC6AF09C88C6E3ULL;
+			}
+
+			if (tree.mErrorImplicitFallthrough)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x589965CC75374CC3ULL;
+			}
+
+			if (tree.mWarnUndef)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xF1357AEA2E62A9C5ULL;
+			}
+
+			if (tree.mErrorUndef)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xC6BC279692B5CC83ULL;
+			}
+
+			if (tree.mWarnMultichar)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xA54FF53A5F1D36F1ULL;
+			}
+
+			if (tree.mErrorMultichar)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x510E527FADE682D1ULL;
+			}
+
+			if (tree.mWarnComment)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x3C6EF372FE94F82BULL;
+			}
+
+			if (tree.mErrorComment)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xA54FF53A5F1D36F1ULL;
+			}
+
+			if (tree.mWarnTrigraphs)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x9B05688C2B3E6C1FULL;
+			}
+
+			if (tree.mErrorTrigraphs)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x1F83D9ABFB41BD6BULL;
+			}
+
+			if (tree.mWarnSizeofPointerDiv)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x5BE0CD19137E2179ULL;
+			}
+
+			if (tree.mErrorSizeofPointerDiv)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xCBBB9D5DC1059ED8ULL;
+			}
+
+			if (tree.mWarnSizeofArrayDiv)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x629A292A367CD507ULL;
+			}
+
+			if (tree.mErrorSizeofArrayDiv)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x9159015A3070DD17ULL;
+			}
+
+			if (tree.mWarnMemsetTransposedArgs)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xD807AA98A3030242ULL;
+			}
+
+			if (tree.mErrorMemsetTransposedArgs)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x12835B0145706FBEULL;
+			}
+
+			if (tree.mWarnMemsetEltSize)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x243F6A8885A308D3ULL;
+			}
+
+			if (tree.mErrorMemsetEltSize)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x13198A2E03707344ULL;
+			}
+
+			if (tree.mWarnSizeofPointerMemaccess)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xA4093822299F31D0ULL;
+			}
+
+			if (tree.mErrorSizeofPointerMemaccess)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x082EFA98EC4E6C89ULL;
+			}
+
+			if (tree.mWarnSizeofArrayArgument)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x452821E638D01377ULL;
+			}
+
+			if (tree.mErrorSizeofArrayArgument)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xBE5466CF34E90C6CULL;
+			}
+
+			if (tree.mWarnArrayCompare)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xC0AC29B7C97C50DDULL;
+			}
+
+			if (tree.mErrorArrayCompare)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x3F84D5B5B5470917ULL;
+			}
+
+			if (tree.mWarnXorUsedAsPow)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x9216D5D98979FB1BULL;
+			}
+
+			if (tree.mErrorXorUsedAsPow)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xD1310BA698DFB5ACULL;
+			}
+
+			if (tree.mWarnBoolOperation)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x2FFD72DBD01ADFB7ULL;
+			}
+
+			if (tree.mErrorBoolOperation)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xB8E1AFED6A267E96ULL;
+			}
+
+			if (tree.mWarnPessimizingMove)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0xBA7C9045F12C7F99ULL;
+			}
+
+			if (tree.mErrorPessimizingMove)
+			{
+				m_names_hash = m_names_hash * kMacroHashMix ^ 0x24A19947B3916CF7ULL;
+			}
+
 			// identifier text -> "is a decoration macro", memoized per parse
 			std::unordered_map<std::string_view, bool> decoration;
 			for (const auto& diagnostic : preprocessing.diagnostics)
 			{
+				if (diagnostic.code == "preprocessor/undefined-in-if")
+				{
+					if (!tree.mWarnUndef)
+					{
+						continue;
+					}
+
+					const bool asError = tree.mErrorUndef;
+					tree.m_diagnostics.push_back({diagnostic.offset,
+							diagnostic.message +(asError ? " [-Werror=undef]" : " [-Wundef]"),
+							asError ? GrammarDiagnosticSeverity::Error : GrammarDiagnosticSeverity::Warning,
+							diagnostic.code});
+					continue;
+				}
+
 				tree.m_diagnostics.push_back({diagnostic.offset, diagnostic.message});
 			}
 
@@ -391,6 +629,1769 @@ namespace heimdall
 					}
 				}
 			}
+
+			const auto addOptionDiagnostic = [&tree](
+				std::size_t offset, std::string message, std::string code, bool enabled,
+				bool asError, std::string_view option)
+			{
+				if (!enabled)
+				{
+					return;
+				}
+
+				message += asError ? " [-Werror=" : " [-W";
+				message += option;
+				message += "]";
+				tree.m_diagnostics.push_back({offset, std::move(message),
+						asError ? GrammarDiagnosticSeverity::Error : GrammarDiagnosticSeverity::Warning,
+						std::move(code)});
+			};
+
+			for (const auto& token : tree.Tokens())
+			{
+				const std::string_view text = tree.m_source.substr(token.offset, token.length);
+				if (token.kind == TokenKind::CharacterLiteral && text.size() >= 4 &&
+					text.front() == '\'' && text.back() == '\'')
+				{
+					const auto body = text.substr(1, text.size() - 2);
+					if (body.size() > 1 && body.front() != '\\')
+					{
+						addOptionDiagnostic(token.offset,
+							"multi-character character constant", "syntax/multichar", tree.mWarnMultichar,
+							tree.mErrorMultichar, "multichar");
+					}
+				}
+
+				if (token.kind == TokenKind::LineComment || token.kind == TokenKind::BlockComment)
+				{
+					if (tree.mWarnComment && token.kind == TokenKind::BlockComment)
+					{
+						const auto nested = text.find("/*", 2);
+						if (nested != std::string_view::npos)
+						{
+							addOptionDiagnostic(token.offset + nested, "'/*' within comment",
+								"syntax/comment", true, tree.mErrorComment, "comment");
+						}
+					}
+
+					if (tree.mWarnComment && token.kind == TokenKind::LineComment &&
+						text.find('\\') != std::string_view::npos)
+					{
+						addOptionDiagnostic(token.offset, "multi-line comment", "syntax/comment", true,
+							tree.mErrorComment, "comment");
+					}
+				}
+
+				if (!tree.mWarnTrigraphs || token.kind == TokenKind::LineComment ||
+					token.kind == TokenKind::BlockComment)
+				{
+					continue;
+				}
+
+				static constexpr std::string_view trigraphs[] = {
+					"?" "?=", "?" "?/", "?" "?'", "?" "?(", "?" "?)", "?" "?!",
+					"?" "?<", "?" "?>", "?" "?-"};
+				for (const auto trigraph : trigraphs)
+				{
+					const auto at = text.find(trigraph);
+					if (at != std::string_view::npos)
+					{
+						addOptionDiagnostic(token.offset + at,
+							"trigraph '" + std::string(trigraph) +
+							"' ignored, use '-trigraphs' to enable",
+							"syntax/trigraphs", true, tree.mErrorTrigraphs, "trigraphs");
+						break;
+					}
+				}
+			}
+
+			if (tree.mWarnUninitialized && tree.mWarnInitSelf)
+			{
+				static constexpr std::string_view typeKeywords[] = {
+					"auto", "bool", "char", "char8_t", "char16_t", "char32_t", "double", "float",
+					"int", "long", "short", "signed", "unsigned", "wchar_t"};
+				for (std::size_t name = 1; name + 2 < m_sig.size(); ++name)
+				{
+					if (tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier ||
+						!Is(name + 1, "=") || Text(name + 2) != Text(name))
+					{
+						continue;
+					}
+
+					bool hasType = false;
+					for (auto prior = name; prior > 0 && !Is(prior - 1, ";") &&
+						!Is(prior - 1, "{") && !Is(prior - 1, "}"); --prior)
+					{
+						if (std::find(std::begin(typeKeywords), std::end(typeKeywords), Text(prior - 1)) !=
+							std::end(typeKeywords))
+						{
+							hasType = true;
+							break;
+						}
+					}
+
+					if (!hasType)
+					{
+						continue;
+					}
+
+					const bool asError = tree.mErrorUninitialized;
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[name + 2]].offset,
+							"'" + std::string(Text(name)) + "' is used uninitialized [" +
+							(asError ? "-Werror=uninitialized" : "-Wuninitialized") + "]",
+							asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/uninitialized"});
+				}
+			}
+
+			if (tree.mWarnCharSubscripts)
+			{
+				std::unordered_set<std::string_view> charNames;
+				for (std::size_t type = 0; type + 1 < m_sig.size(); ++type)
+				{
+					if (!Is(type, "char") ||
+						(type > 0 && (Is(type - 1, "unsigned") || Is(type - 1, "signed"))))
+					{
+						continue;
+					}
+
+					auto name = type + 1;
+					while (name < m_sig.size() && (Is(name, "const") || Is(name, "volatile")))
+					{
+						++name;
+					}
+
+					if (name < m_sig.size() &&
+						tree.Tokens()[m_sig[name]].kind == TokenKind::Identifier &&
+						(name + 1 >= m_sig.size() ||
+						(!Is(name + 1, "*") && !Is(name + 1, "&"))))
+					{
+						charNames.insert(Text(name));
+					}
+				}
+
+				for (std::size_t subscript = 0; subscript + 2 < m_sig.size(); ++subscript)
+				{
+					if (!Is(subscript, "[") || m_match[subscript] != subscript + 2 ||
+						tree.Tokens()[m_sig[subscript + 1]].kind != TokenKind::Identifier ||
+						!charNames.contains(Text(subscript + 1)))
+					{
+						continue;
+					}
+
+					const bool asError = tree.mErrorCharSubscripts;
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[subscript + 1]].offset,
+							std::string("array subscript has type 'char' [") +
+							(asError ? "-Werror=char-subscripts" : "-Wchar-subscripts") + "]",
+							asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/char-subscripts"});
+				}
+			}
+
+			if (tree.mWarnUnusedValue)
+			{
+				static constexpr std::string_view declarationWords[] = {
+					"alignas", "auto", "bool", "char", "char8_t", "char16_t", "char32_t", "class",
+					"const", "double", "enum", "extern", "float", "int", "long", "register",
+					"short", "signed", "static", "struct", "typedef", "typename", "union",
+					"unsigned", "using", "volatile", "wchar_t"};
+				static constexpr std::string_view controlWords[] = {
+					"break", "co_return", "continue", "goto", "return"};
+
+				for (std::size_t semicolon = 1; semicolon < m_sig.size(); ++semicolon)
+				{
+					if (!Is(semicolon, ";"))
+					{
+						continue;
+					}
+
+					bool inForHeader = false;
+					for (std::size_t open = 0; open < semicolon; ++open)
+					{
+						if (Is(open, "for") && Is(open + 1, "(") &&
+							m_match[open + 1] > semicolon)
+						{
+							inForHeader = true;
+							break;
+						}
+					}
+
+					if (inForHeader)
+					{
+						continue;
+					}
+
+					auto begin = semicolon;
+					while (begin > 0)
+					{
+						const auto previous = begin - 1;
+						if (Is(previous, ";") || Is(previous, ":"))
+						{
+							break;
+						}
+
+						if (Is(previous, "}") && m_match[previous] != Invalid)
+						{
+							bool containsStatement = false;
+							for (auto token = m_match[previous] + 1; token < semicolon; ++token)
+							{
+								if (Is(token, ";"))
+								{
+									containsStatement = true;
+									break;
+								}
+							}
+
+							if (!containsStatement)
+							{
+								--begin;
+								continue;
+							}
+						}
+
+						if (Is(previous, "{") && m_match[previous] != Invalid &&
+							m_match[previous] < semicolon)
+						{
+							--begin;
+							continue;
+						}
+
+						if (Is(previous, "{") || Is(previous, "}"))
+						{
+							break;
+						}
+
+						--begin;
+					}
+
+					if (begin == semicolon ||(Is(begin, "(") && Is(begin + 1, "void")) ||
+						std::find(std::begin(declarationWords), std::end(declarationWords), Text(begin)) !=
+						std::end(declarationWords) ||
+						std::find(std::begin(controlWords), std::end(controlWords), Text(begin)) !=
+						std::end(controlWords))
+					{
+						continue;
+					}
+
+					if (begin + 1 < semicolon &&
+						tree.Tokens()[m_sig[begin]].kind == TokenKind::Identifier &&
+						tree.Tokens()[m_sig[begin + 1]].kind == TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					bool hasSideEffects = false;
+					for (auto expression = begin; expression < semicolon; ++expression)
+					{
+						const auto previous     = expression > begin ? expression - 1 : Invalid;
+						const auto previousText = previous != Invalid ? Text(previous) : std::string_view {};
+						if ((Is(expression, "(") && previous != Invalid &&
+							tree.Tokens()[m_sig[previous]].kind == TokenKind::Identifier &&
+							previousText != "sizeof" && previousText != "alignof" &&
+							previousText != "noexcept" && previousText != "decltype") ||
+							Is(expression, "++") || Is(expression, "--") ||
+							Is(expression, "=") || Is(expression, "+=") || Is(expression, "-=") ||
+							Is(expression, "*=") || Is(expression, "/=") || Is(expression, "%=") ||
+							Is(expression, "&=") || Is(expression, "|=") || Is(expression, "^=") ||
+							Is(expression, "<<=") || Is(expression, ">>=") || Is(expression, "new") ||
+							Is(expression, "delete") || Is(expression, "throw") || Is(expression, "co_await") ||
+							Is(expression, "co_yield"))
+						{
+							hasSideEffects = true;
+							break;
+						}
+					}
+
+					if (hasSideEffects)
+					{
+						continue;
+					}
+
+					const bool asError = tree.mErrorUnusedValue;
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[begin]].offset,
+							std::string("statement has no effect [") +
+							(asError ? "-Werror=unused-value" : "-Wunused-value") + "]",
+							asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/unused-value"});
+				}
+			}
+
+			if (tree.mWarnAddress)
+			{
+				for (std::size_t comparison = 1; comparison + 1 < m_sig.size(); ++comparison)
+				{
+					if (!(Is(comparison, "==") || Is(comparison, "!=")) ||
+						(tree.Tokens()[m_sig[comparison - 1]].kind != TokenKind::StringLiteral &&
+						tree.Tokens()[m_sig[comparison + 1]].kind != TokenKind::StringLiteral))
+					{
+						continue;
+					}
+
+					const bool asError = tree.mErrorAddress;
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[comparison]].offset,
+							std::string("comparison with string literal results in unspecified behavior [") +
+							(asError ? "-Werror=address" : "-Waddress") + "]",
+							asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/address"});
+				}
+			}
+
+			if (tree.mWarnUnusedParameter)
+			{
+				for (std::size_t open = 1; open < m_sig.size(); ++open)
+				{
+					const auto precedingName = Text(open - 1);
+					if (!Is(open, "(") || m_match[open] == Invalid ||
+						!Is(m_match[open] + 1, "{") || m_match[m_match[open] + 1] == Invalid ||
+						(!Is(open - 1, ")") &&
+						tree.Tokens()[m_sig[open - 1]].kind != TokenKind::Identifier) ||
+						precedingName == "if" || precedingName == "for" ||
+						precedingName == "while" || precedingName == "switch" ||
+						precedingName == "catch" || precedingName == "requires")
+					{
+						continue;
+					}
+
+					const auto close   = m_match[open];
+					const auto bodyEnd = m_match[close + 1];
+					for (auto segmentBegin = open + 1; segmentBegin < close;)
+					{
+						auto segmentEnd = segmentBegin;
+						while (segmentEnd < close && !Is(segmentEnd, ","))
+						{
+							if ((Is(segmentEnd, "(") || Is(segmentEnd, "[") ||
+								Is(segmentEnd, "{")) && m_match[segmentEnd] != Invalid)
+							{
+								segmentEnd = m_match[segmentEnd];
+							}
+
+							++segmentEnd;
+						}
+
+						auto declarationEnd = segmentEnd;
+						for (auto token = segmentBegin; token < segmentEnd; ++token)
+						{
+							if (Is(token, "="))
+							{
+								declarationEnd = token;
+								break;
+							}
+						}
+
+						auto name = declarationEnd;
+						while (name > segmentBegin)
+						{
+							--name;
+							if (tree.Tokens()[m_sig[name]].kind == TokenKind::Identifier)
+							{
+								break;
+							}
+						}
+
+						const bool hasType = name > segmentBegin && std::any_of(
+							m_sig.begin() + static_cast<std::ptrdiff_t>(segmentBegin),
+							m_sig.begin() + static_cast<std::ptrdiff_t>(name),
+							[this](std::uint32_t token)
+							{
+								return m_tree.Tokens()[token].kind == TokenKind::Identifier;
+							});
+						if (hasType &&
+							tree.Tokens()[m_sig[name]].kind == TokenKind::Identifier)
+						{
+							bool referenced = false;
+							for (std::size_t use = close + 2; use < bodyEnd; ++use)
+							{
+								if (tree.Tokens()[m_sig[use]].kind == TokenKind::Identifier &&
+									Text(use) == Text(name))
+								{
+									referenced = true;
+									break;
+								}
+							}
+
+							if (!referenced)
+							{
+								const bool asError = tree.mErrorUnusedParameter;
+								tree.m_diagnostics.push_back({tree.Tokens()[m_sig[name]].offset,
+										"unused parameter '" + std::string(Text(name)) + "' [" +
+										(asError ? "-Werror=unused-parameter" :
+										"-Wunused-parameter") + "]",
+										asError ? GrammarDiagnosticSeverity::Error :
+										GrammarDiagnosticSeverity::Warning,
+										"syntax/unused-parameter"});
+							}
+						}
+
+						segmentBegin = segmentEnd + 1;
+					}
+				}
+			}
+
+			if (tree.mWarnUnusedFunction)
+			{
+				for (std::size_t name = 2; name + 2 < m_sig.size(); ++name)
+				{
+					if (!Is(name - 2, "static") ||
+						tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier ||
+						!Is(name + 1, "(") || m_match[name + 1] == Invalid ||
+						!Is(m_match[name + 1] + 1, "{") ||
+						m_match[m_match[name + 1] + 1] == Invalid)
+					{
+						continue;
+					}
+
+					bool referenced = false;
+					for (std::size_t use = 0; use < m_sig.size(); ++use)
+					{
+						if (use != name && tree.Tokens()[m_sig[use]].kind == TokenKind::Identifier &&
+							Text(use) == Text(name))
+						{
+							referenced = true;
+							break;
+						}
+					}
+
+					if (referenced)
+					{
+						continue;
+					}
+
+					const bool asError           = tree.mErrorUnusedFunction;
+					const auto signatureStart    = tree.Tokens()[m_sig[name - 1]].offset;
+					const auto signatureEndToken = m_sig[m_match[name + 1]];
+					const auto signatureEnd = tree.Tokens()[signatureEndToken].offset +
+						tree.Tokens()[signatureEndToken].length;
+					const auto signature = tree.Source().substr(
+						signatureStart, signatureEnd - signatureStart);
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[name]].offset,
+							"'" + std::string(signature) + "' defined but not used [" +
+							(asError ? "-Werror=unused-function" : "-Wunused-function") + "]",
+							asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/unused-function"});
+				}
+			}
+
+			if (tree.mWarnUnusedLocalTypedefs)
+			{
+				struct FunctionBody
+				{
+					std::size_t begin;
+					std::size_t end;
+				};
+
+				std::vector<FunctionBody> functionBodies;
+				for (std::size_t open = 1; open < m_sig.size(); ++open)
+				{
+					if (!Is(open, "{") || m_match[open] == Invalid ||
+						!Is(open - 1, ")") || m_match[open - 1] == Invalid)
+					{
+						continue;
+					}
+
+					const auto parameterOpen = m_match[open - 1];
+					if (parameterOpen > 0 &&
+						tree.Tokens()[m_sig[parameterOpen - 1]].kind == TokenKind::Identifier)
+					{
+						functionBodies.push_back({open, m_match[open]});
+					}
+				}
+
+				for (std::size_t keyword = 0; keyword + 2 < m_sig.size(); ++keyword)
+				{
+					const bool isUsing   = Is(keyword, "using");
+					const bool isTypedef = Is(keyword, "typedef");
+					if (!isUsing && !isTypedef)
+					{
+						continue;
+					}
+
+					const auto body = std::find_if(functionBodies.begin(), functionBodies.end(),
+						[keyword](const FunctionBody& range)
+						{
+							return range.begin < keyword && keyword < range.end;
+						});
+					if (body == functionBodies.end())
+					{
+						continue;
+					}
+
+					auto semicolon = keyword + 1;
+					while (semicolon < body->end && !Is(semicolon, ";"))
+					{
+						++semicolon;
+					}
+
+					if (semicolon >= body->end || semicolon == keyword + 1)
+					{
+						continue;
+					}
+
+					std::size_t name = isUsing ? keyword + 1 : semicolon - 1;
+					if (tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					bool referenced = false;
+					for (std::size_t use = semicolon + 1; use < body->end; ++use)
+					{
+						if (tree.Tokens()[m_sig[use]].kind == TokenKind::Identifier &&
+							Text(use) == Text(name))
+						{
+							referenced = true;
+							break;
+						}
+					}
+
+					if (referenced)
+					{
+						continue;
+					}
+
+					const bool asError = tree.mErrorUnusedLocalTypedefs;
+					std::string declaration(Text(name));
+					if (isUsing)
+					{
+						const auto firstToken = m_sig[keyword];
+						const auto lastToken  = m_sig[semicolon - 1];
+						const auto start      = tree.Tokens()[firstToken].offset;
+						const auto end = tree.Tokens()[lastToken].offset +
+							tree.Tokens()[lastToken].length;
+						declaration = tree.Source().substr(start, end - start);
+					}
+
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[name]].offset,
+							"typedef '" + declaration + "' locally defined but not used [" +
+							(asError ? "-Werror=unused-local-typedefs" :
+							"-Wunused-local-typedefs") + "]",
+							asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/unused-local-typedefs"});
+				}
+			}
+
+			if (tree.mWarnUnusedVariable || tree.mWarnUnusedButSetVariableLevel > 0)
+			{
+				struct FunctionBody
+				{
+					std::size_t begin;
+					std::size_t end;
+				};
+
+				std::vector<FunctionBody> functionBodies;
+				for (std::size_t open = 1; open < m_sig.size(); ++open)
+				{
+					if (!Is(open, "{") || m_match[open] == Invalid || open == 0 ||
+						!Is(open - 1, ")") || m_match[open - 1] == Invalid)
+					{
+						continue;
+					}
+
+					const auto parameterOpen = m_match[open - 1];
+					if (parameterOpen > 0 &&
+						tree.Tokens()[m_sig[parameterOpen - 1]].kind == TokenKind::Identifier)
+					{
+						functionBodies.push_back({open, m_match[open]});
+					}
+				}
+
+				static constexpr std::string_view builtinTypes[] = {
+					"auto", "bool", "char", "char8_t", "char16_t", "char32_t", "double", "float",
+					"int", "long", "short", "signed", "unsigned", "wchar_t"};
+				for (std::size_t name = 1; name + 1 < m_sig.size(); ++name)
+				{
+					if (tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier ||
+						!(Is(name + 1, "=") || Is(name + 1, ";") || Is(name + 1, "[") ||
+						Is(name + 1, ",") || Is(name + 1, "(")))
+					{
+						continue;
+					}
+
+					auto specifierEnd = name;
+					while (specifierEnd > 0 &&
+						(Is(specifierEnd - 1, "*") || Is(specifierEnd - 1, "&") ||
+						Is(specifierEnd - 1, "&&") || Is(specifierEnd - 1, "const") ||
+						Is(specifierEnd - 1, "volatile")))
+					{
+						--specifierEnd;
+					}
+
+					const bool hasBuiltinType = specifierEnd > 0 &&
+						std::find(std::begin(builtinTypes), std::end(builtinTypes),
+						Text(specifierEnd - 1)) != std::end(builtinTypes);
+
+					if (!hasBuiltinType)
+					{
+						continue;
+					}
+
+					const auto body = std::find_if(
+						functionBodies.begin(), functionBodies.end(),[name](const FunctionBody& range)
+						{
+							return range.begin < name && name < range.end;
+						});
+					if (body == functionBodies.end())
+					{
+						continue;
+					}
+
+					bool referenced = false;
+					bool assigned   = false;
+					for (auto use = name + 1; use < body->end; ++use)
+					{
+						if (tree.Tokens()[m_sig[use]].kind != TokenKind::Identifier ||
+							Text(use) != Text(name))
+						{
+							continue;
+						}
+
+						const bool plainAssignment =
+							use + 1 < body->end && Is(use + 1, "=");
+						const bool increment =
+							(use > 0 && (Is(use - 1, "++") || Is(use - 1, "--"))) ||
+							(use + 1 < body->end && (Is(use + 1, "++") || Is(use + 1, "--")));
+						const bool compoundAssignment = use + 1 < body->end &&
+							(Is(use + 1, "+=") || Is(use + 1, "-=") || Is(use + 1, "*=") ||
+							Is(use + 1, "/=") || Is(use + 1, "%=") || Is(use + 1, "&=") ||
+							Is(use + 1, "|=") || Is(use + 1, "^=") || Is(use + 1, "<<=") ||
+							Is(use + 1, ">>="));
+
+						if (tree.mWarnUnusedButSetVariableLevel > 0 &&
+							(plainAssignment ||
+							(increment && tree.mWarnUnusedButSetVariableLevel >= 2) ||
+							(compoundAssignment && tree.mWarnUnusedButSetVariableLevel >= 3)))
+						{
+							assigned = true;
+						}
+						else
+						{
+							referenced = true;
+							break;
+						}
+					}
+
+					if (referenced ||(!tree.mWarnUnusedVariable && !assigned))
+					{
+						continue;
+					}
+
+					if (assigned)
+					{
+						const bool asError = tree.mErrorUnusedButSetVariable;
+						tree.m_diagnostics.push_back({tree.Tokens()[m_sig[name]].offset,
+								"variable '" + std::string(Text(name)) + "' set but not used [" +
+								(asError ? "-Werror=unused-but-set-variable=" :
+								"-Wunused-but-set-variable=") + "]",
+								asError ? GrammarDiagnosticSeverity::Error :
+								GrammarDiagnosticSeverity::Warning, "syntax/unused-but-set-variable"});
+					}
+					else
+					{
+						const bool asError = tree.mErrorUnusedVariable;
+						tree.m_diagnostics.push_back({tree.Tokens()[m_sig[name]].offset,
+								"unused variable '" + std::string(Text(name)) + "' [" +
+								(asError ? "-Werror=unused-variable" : "-Wunused-variable") + "]",
+								asError ? GrammarDiagnosticSeverity::Error :
+								GrammarDiagnosticSeverity::Warning, "syntax/unused-variable"});
+					}
+				}
+			}
+
+			if (tree.mWarnUnusedLabel)
+			{
+				for (std::size_t label = 0; label + 1 < m_sig.size(); ++label)
+				{
+					if (tree.Tokens()[m_sig[label]].kind != TokenKind::Identifier ||
+						!Is(label + 1, ":") || Is(label + 2, ":") ||
+						(label > 0 && !Is(label - 1, "{") && !Is(label - 1, "}") &&
+						!Is(label - 1, ";")))
+					{
+						continue;
+					}
+
+					const auto name = Text(label);
+					if (name == "case" || name == "default" || name == "public" ||
+						name == "protected" || name == "private")
+					{
+						continue;
+					}
+
+					bool used = false;
+					for (std::size_t use = 0; use + 1 < m_sig.size(); ++use)
+					{
+						if (Is(use, "goto") && Text(use + 1) == name)
+						{
+							used = true;
+							break;
+						}
+					}
+
+					if (used)
+					{
+						continue;
+					}
+
+					const bool asError = tree.mErrorUnusedLabel;
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[label]].offset,
+							"label '" + std::string(name) + "' defined but not used [" +
+							(asError ? "-Werror=unused-label" : "-Wunused-label") + "]",
+							asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/unused-label"});
+				}
+			}
+
+			for (std::size_t operation = 1; operation + 1 < m_sig.size(); ++operation)
+			{
+				if (!Is(operation, "<<"))
+				{
+					continue;
+				}
+
+				auto countIndex = operation + 1;
+				bool negative   = Is(countIndex, "-");
+				if (negative)
+				{
+					++countIndex;
+				}
+
+				if (Is(countIndex, "(") && m_match[countIndex] == countIndex + 3 &&
+					Is(countIndex + 1, "-"))
+				{
+					negative = true;
+					countIndex += 2;
+				}
+				else if (Is(countIndex, "(") && m_match[countIndex] == countIndex + 2)
+				{
+					++countIndex;
+				}
+
+				if (countIndex >= m_sig.size() ||
+					tree.Tokens()[m_sig[countIndex]].kind != TokenKind::Number)
+				{
+					continue;
+				}
+
+				const auto countText = Text(countIndex);
+				long long count      = 0;
+				const auto[end, error] = std::from_chars(
+					countText.data(), countText.data() + countText.size(), count);
+				if (negative ||(error == std::errc {} && end == countText.data() + countText.size()))
+				{
+					if (negative)
+					{
+						addOptionDiagnostic(tree.Tokens()[m_sig[operation - 1]].offset,
+							"left shift count is negative", "syntax/shift-count-negative",
+							tree.mWarnShiftCountNegative, tree.mErrorShiftCountNegative,
+							"shift-count-negative");
+					}
+					else if (count >= 32)
+					{
+						addOptionDiagnostic(tree.Tokens()[m_sig[operation - 1]].offset,
+							"left shift count >= width of type", "syntax/shift-count-overflow",
+							tree.mWarnShiftCountOverflow, tree.mErrorShiftCountOverflow,
+							"shift-count-overflow");
+					}
+				}
+
+				if (tree.mWarnShiftNegativeValue)
+				{
+					const auto diagnosticCount = tree.m_diagnostics.size();
+					auto operand               = operation;
+					if (operand > 0 && Is(operand - 1, ")") &&
+						m_match[operand - 1] != Invalid)
+					{
+						const auto open = m_match[operand - 1];
+						if (open + 2 == operand - 1 &&
+							((Is(open + 1, "-") && Text(open + 2) != "0" &&
+							Text(open + 2).find_first_of("uU") == std::string_view::npos) ||
+							(Text(open + 1).starts_with("-") && Text(open + 1) != "-0" &&
+							Text(open + 1).find_first_of("uU") == std::string_view::npos)))
+						{
+							addOptionDiagnostic(tree.Tokens()[m_sig[open]].offset,
+								"left shift of negative value", "syntax/shift-negative-value",
+								tree.mWarnShiftNegativeValue, tree.mErrorShiftNegativeValue,
+								"shift-negative-value");
+						}
+					}
+					else if (operand > 1 && Is(operand - 2, "-") &&
+						tree.Tokens()[m_sig[operand - 1]].kind == TokenKind::Number &&
+						Text(operand - 1) != "0" && Text(operand - 1).find_first_of("uU") ==
+						std::string_view::npos)
+					{
+						addOptionDiagnostic(tree.Tokens()[m_sig[operand - 2]].offset,
+							"left shift of negative value", "syntax/shift-negative-value",
+							tree.mWarnShiftNegativeValue, tree.mErrorShiftNegativeValue,
+							"shift-negative-value");
+					}
+					else if (operand > 0 &&
+						tree.Tokens()[m_sig[operand - 1]].kind == TokenKind::Number &&
+						Text(operand - 1).starts_with("-") && Text(operand - 1) != "-0" &&
+						Text(operand - 1).find_first_of("uU") == std::string_view::npos)
+					{
+						addOptionDiagnostic(tree.Tokens()[m_sig[operand - 1]].offset,
+							"left shift of negative value", "syntax/shift-negative-value",
+							tree.mWarnShiftNegativeValue, tree.mErrorShiftNegativeValue,
+							"shift-negative-value");
+					}
+
+					if (tree.m_diagnostics.size() == diagnosticCount && operation > 0)
+					{
+						auto begin = operation - 1;
+						if (Is(begin, ")") && m_match[begin] != Invalid)
+						{
+							begin = m_match[begin];
+						}
+						else if (begin > 0 && Is(begin - 1, "-"))
+						{
+							--begin;
+						}
+
+						const auto firstOffset = tree.Tokens()[m_sig[begin]].offset;
+						const auto lastToken   = m_sig[operation - 1];
+						auto expression = tree.m_source.substr(firstOffset,
+							tree.Tokens()[lastToken].offset + tree.Tokens()[lastToken].length - firstOffset);
+						while (!expression.empty() && (expression.back() == ' ' || expression.back() == '\t'))
+						{
+							expression.remove_suffix(1);
+						}
+
+						const bool parenthesizedNegative = expression.size() >= 2 &&
+							expression.front() == '(' && expression.back() == ')';
+						if (parenthesizedNegative)
+						{
+							expression.remove_prefix(1);
+							expression.remove_suffix(1);
+						}
+
+						while (!expression.empty() && (expression.front() == ' ' || expression.front() == '\t'))
+						{
+							expression.remove_prefix(1);
+						}
+
+						if (expression.starts_with('-') && expression.size() > 1 &&
+							expression[1] >= '1' && expression[1] <= '9' &&
+							expression.find_first_of("uU") == std::string_view::npos)
+						{
+							const auto offset = parenthesizedNegative ? firstOffset :
+							firstOffset +(tree.m_source[firstOffset] == '(' ? 1U : 0U);
+							addOptionDiagnostic(offset, "left shift of negative value",
+								"syntax/shift-negative-value", tree.mWarnShiftNegativeValue,
+								tree.mErrorShiftNegativeValue, "shift-negative-value");
+						}
+					}
+				}
+			}
+
+			struct DeclaredArray
+			{
+				std::string_view elementType;
+				bool parameter;
+			};
+
+			std::unordered_map<std::string_view, std::string_view> pointerTypes;
+			std::unordered_map<std::string_view, DeclaredArray> declaredArrays;
+			static constexpr std::string_view builtinTypes[] = {
+				"bool", "char", "char8_t", "char16_t", "char32_t", "double", "float", "int",
+				"long", "short", "signed", "unsigned", "wchar_t"};
+			for (std::size_t name = 1; name + 1 < m_sig.size(); ++name)
+			{
+				if (tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier)
+				{
+					continue;
+				}
+
+				std::size_t type = name;
+				while (type > 0 && Text(type - 1) != ";" && Text(type - 1) != "{" &&
+					Text(type - 1) != "}" && Text(type - 1) != "(")
+				{
+					--type;
+				}
+
+				std::string_view typeName;
+				bool hasPointer = false;
+				for (auto part = type; part < name; ++part)
+				{
+					hasPointer = hasPointer || Is(part, "*");
+					if (std::find(std::begin(builtinTypes), std::end(builtinTypes), Text(part)) !=
+						std::end(builtinTypes))
+					{
+						typeName = Text(part);
+					}
+				}
+
+				if (hasPointer && !typeName.empty())
+				{
+					pointerTypes[Text(name)] = typeName;
+				}
+
+				if (Is(name + 1, "[") && m_match[name + 1] != Invalid && !typeName.empty() &&
+					!hasPointer)
+				{
+					const bool parameter       = type > 0 && Is(type - 1, "(");
+					declaredArrays[Text(name)] = {typeName, parameter};
+				}
+			}
+
+			if (tree.mWarnSignCompare)
+			{
+				struct IntegerType
+				{
+					std::string_view name;
+					bool isUnsigned;
+				};
+
+				std::unordered_map<std::string_view, IntegerType> integerTypes;
+				for (std::size_t name = 1; name + 1 < m_sig.size(); ++name)
+				{
+					if (tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					auto typeBegin = name;
+					while (typeBegin > 0 && !Is(typeBegin - 1, ";") && !Is(typeBegin - 1, "{") &&
+						!Is(typeBegin - 1, "}") && !Is(typeBegin - 1, "(") &&
+						!Is(typeBegin - 1, ","))
+					{
+						--typeBegin;
+					}
+
+					bool isUnsigned = false;
+					bool isInteger  = false;
+					bool isLong     = false;
+					bool isShort    = false;
+					for (auto part = typeBegin; part < name; ++part)
+					{
+						isUnsigned = isUnsigned || Is(part, "unsigned");
+						isInteger = isInteger || Is(part, "int") || Is(part, "signed") ||
+							Is(part, "unsigned");
+						isLong  = isLong || Is(part, "long");
+						isShort = isShort || Is(part, "short");
+					}
+
+					const bool followsDeclaration = Is(name + 1, ",") || Is(name + 1, ";") ||
+						Is(name + 1, "=") || Is(name + 1, ")") || Is(name + 1, "[");
+					if (!isInteger ||!followsDeclaration)
+					{
+						continue;
+					}
+
+					std::string_view typeName = isShort ? "short int" : isLong ? "long int" : "int";
+					if (isUnsigned)
+					{
+						typeName = isShort ? "short unsigned int" : isLong ? "long unsigned int" :
+						"unsigned int";
+					}
+
+					integerTypes[Text(name)] = {typeName, isUnsigned};
+				}
+
+				for (std::size_t comparison = 1; comparison + 1 < m_sig.size(); ++comparison)
+				{
+					if (!(Is(comparison, "==") || Is(comparison, "!=") || Is(comparison, "<") ||
+						Is(comparison, ">") || Is(comparison, "<=") || Is(comparison, ">=")) ||
+						tree.Tokens()[m_sig[comparison - 1]].kind != TokenKind::Identifier ||
+						tree.Tokens()[m_sig[comparison + 1]].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					const auto left  = integerTypes.find(Text(comparison - 1));
+					const auto right = integerTypes.find(Text(comparison + 1));
+					if (left == integerTypes.end() || right == integerTypes.end() ||
+						left->second.isUnsigned == right->second.isUnsigned)
+					{
+						continue;
+					}
+
+					addOptionDiagnostic(tree.Tokens()[m_sig[comparison]].offset,
+						"comparison of integer expressions of different signedness: '" +
+						std::string(left->second.name) + "' and '" +
+						std::string(right->second.name) + "'",
+						"syntax/sign-compare", tree.mWarnSignCompare, tree.mErrorSignCompare,
+						"sign-compare");
+				}
+			}
+
+			if (tree.mWarnIntInBoolContext)
+			{
+				std::unordered_map<std::string_view, bool> unsignedIntegers;
+				for (std::size_t name = 1; name + 1 < m_sig.size(); ++name)
+				{
+					if (tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					auto typeBegin = name;
+					while (typeBegin > 0 && !Is(typeBegin - 1, ";") && !Is(typeBegin - 1, "{") &&
+						!Is(typeBegin - 1, "}") && !Is(typeBegin - 1, "(") &&
+						!Is(typeBegin - 1, ","))
+					{
+						--typeBegin;
+					}
+
+					bool isInteger  = false;
+					bool isUnsigned = false;
+					for (auto part = typeBegin; part < name; ++part)
+					{
+						isInteger = isInteger || Is(part, "int") || Is(part, "signed") ||
+							Is(part, "unsigned") || Is(part, "short") || Is(part, "long");
+						isUnsigned = isUnsigned || Is(part, "unsigned");
+					}
+
+					const bool followsDeclaration = Is(name + 1, ",") || Is(name + 1, ";") ||
+						Is(name + 1, "=") || Is(name + 1, ")") || Is(name + 1, "[");
+					if (isInteger && followsDeclaration)
+					{
+						unsignedIntegers[Text(name)] = isUnsigned;
+					}
+				}
+
+				const auto diagnoseBooleanContext = [&](std::size_t begin, std::size_t end)
+				{
+					for (auto operation = begin; operation < end; ++operation)
+					{
+						if (Is(operation, "*"))
+						{
+							addOptionDiagnostic(tree.Tokens()[m_sig[operation]].offset,
+								"'*' in boolean context, suggest '&&' instead",
+								"syntax/int-in-bool-context", tree.mWarnIntInBoolContext,
+								tree.mErrorIntInBoolContext, "int-in-bool-context");
+						}
+						else if (Is(operation, "<<") && operation > begin)
+						{
+							const auto leftOperand = operation - 1;
+							bool signedInteger     = false;
+							if (tree.Tokens()[m_sig[leftOperand]].kind == TokenKind::Number)
+							{
+								signedInteger = Text(leftOperand).find_first_of("uU") == std::string_view::npos;
+							}
+							else if (tree.Tokens()[m_sig[leftOperand]].kind == TokenKind::Identifier)
+							{
+								const auto type = unsignedIntegers.find(Text(leftOperand));
+								signedInteger   = type != unsignedIntegers.end() && !type->second;
+							}
+
+							if (signedInteger)
+							{
+								addOptionDiagnostic(tree.Tokens()[m_sig[operation]].offset,
+									"'<<' in boolean context, did you mean '<'?",
+									"syntax/int-in-bool-context", tree.mWarnIntInBoolContext,
+									tree.mErrorIntInBoolContext, "int-in-bool-context");
+							}
+						}
+						else if (Is(operation, "?") && operation + 3 < end &&
+							tree.Tokens()[m_sig[operation + 1]].kind == TokenKind::Number &&
+							Is(operation + 2, ":") &&
+							tree.Tokens()[m_sig[operation + 3]].kind == TokenKind::Number)
+						{
+							auto isZero = [&](std::size_t literal)
+							{
+								auto value = Text(literal);
+								while (!value.empty() && std::string_view("uUlL").find(value.back()) !=
+									std::string_view::npos)
+								{
+									value.remove_suffix(1);
+								}
+
+								return value == "0";
+							};
+							const bool trueArm  = !isZero(operation + 1);
+							const bool falseArm = !isZero(operation + 3);
+							if (!((Text(operation + 1) == "1" && Text(operation + 3) == "0") ||
+								(Text(operation + 1) == "0" && Text(operation + 3) == "1")))
+							{
+								std::string message = "'?:' using integer constants in boolean context";
+								if (trueArm && falseArm)
+								{
+									message += ", the expression will always evaluate to 'true'";
+								}
+
+								addOptionDiagnostic(tree.Tokens()[m_sig[operation]].offset,
+									std::move(message), "syntax/int-in-bool-context",
+									tree.mWarnIntInBoolContext, tree.mErrorIntInBoolContext,
+									"int-in-bool-context");
+							}
+						}
+					}
+				};
+
+				for (std::size_t keyword = 0; keyword + 1 < m_sig.size(); ++keyword)
+				{
+					if ((Is(keyword, "if") || Is(keyword, "while")) && Is(keyword + 1, "(") &&
+						m_match[keyword + 1] != Invalid)
+					{
+						diagnoseBooleanContext(keyword + 2, m_match[keyword + 1]);
+					}
+					else if (Is(keyword, "for") && Is(keyword + 1, "(") &&
+						m_match[keyword + 1] != Invalid)
+					{
+						const auto close = m_match[keyword + 1];
+						auto firstSemi   = keyword + 2;
+						while (firstSemi < close && !Is(firstSemi, ";"))
+						{
+							if ((Is(firstSemi, "(") || Is(firstSemi, "[") || Is(firstSemi, "{")) &&
+								m_match[firstSemi] != Invalid)
+							{
+								firstSemi = m_match[firstSemi];
+							}
+
+							++firstSemi;
+						}
+
+						if (firstSemi < close)
+						{
+							auto secondSemi = firstSemi + 1;
+							while (secondSemi < close && !Is(secondSemi, ";"))
+							{
+								if ((Is(secondSemi, "(") || Is(secondSemi, "[") ||
+									Is(secondSemi, "{")) && m_match[secondSemi] != Invalid)
+								{
+									secondSemi = m_match[secondSemi];
+								}
+
+								++secondSemi;
+							}
+
+							if (secondSemi < close)
+							{
+								diagnoseBooleanContext(firstSemi + 1, secondSemi);
+							}
+						}
+					}
+				}
+			}
+
+			for (std::size_t sizeOf = 0; sizeOf + 1 < m_sig.size(); ++sizeOf)
+			{
+				if (!Is(sizeOf, "sizeof"))
+				{
+					continue;
+				}
+
+				const bool parenthesized = Is(sizeOf + 1, "(") &&
+					m_match[sizeOf + 1] != Invalid;
+				const auto argument = parenthesized ? sizeOf + 2 : sizeOf + 1;
+				const auto close    = parenthesized ? m_match[sizeOf + 1] : argument;
+				if ((!parenthesized || close == argument + 1) && argument < m_sig.size() &&
+					tree.Tokens()[m_sig[argument]].kind == TokenKind::Identifier)
+				{
+					const auto array = declaredArrays.find(Text(argument));
+					if (array != declaredArrays.end() && array->second.parameter)
+					{
+						const bool asError = tree.mErrorSizeofArrayArgument;
+						const auto option = asError ? "-Werror=sizeof-array-argument"
+						: "-Wsizeof-array-argument";
+						if (tree.mWarnSizeofArrayArgument)
+						{
+							tree.m_diagnostics.push_back({tree.Tokens()[m_sig[sizeOf]].offset,
+									"sizeof on array function parameter '" + std::string(Text(argument)) +
+									"' will return size of '" + std::string(array->second.elementType) +
+									"*' [" + option + "]",
+									asError ? GrammarDiagnosticSeverity::Error :
+									GrammarDiagnosticSeverity::Warning, "syntax/sizeof-array-argument"});
+						}
+					}
+				}
+
+				if (!parenthesized || close + 1 >= m_sig.size() ||!Is(close + 1, "/") ||
+					!Is(close + 2, "sizeof") ||!Is(close + 3, "(") ||
+					m_match[close + 3] == Invalid)
+				{
+					continue;
+				}
+
+				const auto rightClose = m_match[close + 3];
+				std::string_view arrayName;
+				std::string_view divisorType;
+				if (close == sizeOf + 4 && Is(sizeOf + 2, "*") &&
+					tree.Tokens()[m_sig[sizeOf + 3]].kind == TokenKind::Identifier)
+				{
+					arrayName = Text(sizeOf + 3);
+				}
+				else if (close >= sizeOf + 3 &&
+					tree.Tokens()[m_sig[sizeOf + 2]].kind == TokenKind::Identifier)
+				{
+					arrayName = Text(sizeOf + 2);
+				}
+
+				if (rightClose == close + 5 &&
+					tree.Tokens()[m_sig[close + 4]].kind == TokenKind::Identifier)
+				{
+					divisorType = Text(close + 4);
+				}
+				else if (rightClose == close + 6 && Is(close + 4, "*") &&
+					tree.Tokens()[m_sig[close + 5]].kind == TokenKind::Identifier)
+				{
+					const auto pointer = pointerTypes.find(Text(close + 5));
+					if (pointer != pointerTypes.end())
+					{
+						divisorType = pointer->second;
+					}
+				}
+				else if (rightClose == close + 7 && Is(close + 5, "[") &&
+					tree.Tokens()[m_sig[close + 4]].kind == TokenKind::Identifier)
+				{
+					const auto pointer = pointerTypes.find(Text(close + 4));
+					if (pointer != pointerTypes.end())
+					{
+						divisorType = pointer->second;
+					}
+				}
+
+				const auto pointer = pointerTypes.find(arrayName);
+				if (pointer != pointerTypes.end() && tree.mWarnSizeofPointerDiv)
+				{
+					const bool asError = tree.mErrorSizeofPointerDiv;
+					const auto option  = asError ? "-Werror=sizeof-pointer-div" : "-Wsizeof-pointer-div";
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[close + 1]].offset,
+							"division 'sizeof (" + std::string(pointer->second) + "*) / sizeof (" +
+							std::string(pointer->second) + ")' does not compute the number of array elements [" +
+							option + "]", asError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/sizeof-pointer-div"});
+				}
+				else if (arrayName.size() && declaredArrays.contains(arrayName) &&
+					!divisorType.empty() && divisorType != declaredArrays[arrayName].elementType &&
+					tree.mWarnSizeofArrayDiv)
+				{
+					const auto elementType = declaredArrays[arrayName].elementType;
+					const bool asError     = tree.mErrorSizeofArrayDiv;
+					const auto option      = asError ? "-Werror=sizeof-array-div" : "-Wsizeof-array-div";
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[close + 1]].offset,
+							"division 'sizeof (" + std::string(elementType) + "[8]) / sizeof (" +
+							std::string(divisorType) + ")' does not compute the number of array elements "
+							"(element type is '" + std::string(elementType) + "', not '" +
+							std::string(divisorType) + "') [" + option + "]",
+							asError ? GrammarDiagnosticSeverity::Error : GrammarDiagnosticSeverity::Warning,
+							"syntax/sizeof-array-div"});
+				}
+			}
+
+			if (tree.mWarnArrayCompare && m_tree.Standard() >= CppStandard::Cpp20)
+			{
+				struct ArrayScope
+				{
+					std::size_t begin;
+					std::size_t end;
+				};
+
+				std::unordered_map<std::string_view, std::vector<ArrayScope>> arrays;
+				static constexpr std::string_view typeWords[] = {
+					"auto", "bool", "char", "char8_t", "char16_t", "char32_t", "double", "float",
+					"int", "long", "short", "signed", "unsigned", "wchar_t", "const", "volatile"
+				};
+				for (std::size_t name = 0; name + 1 < m_sig.size(); ++name)
+				{
+					if (m_tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier ||
+						!Is(name + 1, "[") || m_match[name + 1] == Invalid)
+					{
+						continue;
+					}
+
+					std::size_t typeBegin = name;
+					while (typeBegin > 0 &&
+						std::find(std::begin(typeWords), std::end(typeWords), Text(typeBegin - 1)) !=
+						std::end(typeWords))
+					{
+						--typeBegin;
+					}
+
+					if (typeBegin == name ||
+						(typeBegin > 0 && !Is(typeBegin - 1, ";") && !Is(typeBegin - 1, "{") &&
+						!Is(typeBegin - 1, "}")))
+					{
+						continue;
+					}
+
+					ArrayScope scope {0, m_sig.size()};
+					for (std::size_t open = 0; open < name; ++open)
+					{
+						if (Is(open, "{") && m_match[open] != Invalid && m_match[open] > name &&
+							open >= scope.begin)
+						{
+							scope = {open + 1, m_match[open]};
+						}
+					}
+
+					arrays[Text(name)].push_back(scope);
+				}
+
+				for (std::size_t comparison = 1; comparison + 1 < m_sig.size(); ++comparison)
+				{
+					if (!(Is(comparison, "==") || Is(comparison, "!=") || Is(comparison, "<") ||
+						Is(comparison, ">") || Is(comparison, "<=") || Is(comparison, ">=")) ||
+						m_tree.Tokens()[m_sig[comparison - 1]].kind != TokenKind::Identifier ||
+						m_tree.Tokens()[m_sig[comparison + 1]].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					const auto left  = arrays.find(Text(comparison - 1));
+					const auto right = arrays.find(Text(comparison + 1));
+					if (left == arrays.end() || right == arrays.end())
+					{
+						continue;
+					}
+
+					const auto inScope = [comparison](const ArrayScope& scope)
+					{
+						return scope.begin <= comparison && comparison < scope.end;
+					};
+					if (std::none_of(left->second.begin(), left->second.end(), inScope) ||
+						std::none_of(right->second.begin(), right->second.end(), inScope))
+					{
+						continue;
+					}
+
+					const bool isError = tree.mErrorArrayCompare;
+					const auto option  = isError ? "-Werror=array-compare" : "-Warray-compare";
+					tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[comparison]].offset,
+							std::string("comparison between two arrays is deprecated in C++20 [") + option + "]",
+							isError ? GrammarDiagnosticSeverity::Error : GrammarDiagnosticSeverity::Warning,
+							"syntax/array-compare"});
+				}
+			}
+
+			if (tree.mWarnXorUsedAsPow)
+			{
+				const auto integerLiteralDigits = [](std::string_view literal)
+				{
+					while (!literal.empty() && (literal.back() == 'u' || literal.back() == 'U' ||
+						literal.back() == 'l' || literal.back() == 'L'))
+					{
+						literal.remove_suffix(1);
+					}
+
+					return literal;
+				};
+
+				for (std::size_t operation = 1; operation + 1 < m_sig.size(); ++operation)
+				{
+					if (!Is(operation, "^") ||
+						m_tree.Tokens()[m_sig[operation - 1]].kind != TokenKind::Number ||
+						m_tree.Tokens()[m_sig[operation + 1]].kind != TokenKind::Number)
+					{
+						continue;
+					}
+
+					const std::string_view leftText  = integerLiteralDigits(Text(operation - 1));
+					const std::string_view rightText = integerLiteralDigits(Text(operation + 1));
+					if (leftText != "2" && leftText != "10")
+					{
+						continue;
+					}
+
+					std::uint64_t exponent = 0;
+					const auto[end, error] = std::from_chars(
+						rightText.data(), rightText.data() + rightText.size(), exponent);
+					if (error != std::errc {} || end != rightText.data() + rightText.size() ||
+						exponent > 18)
+					{
+						continue;
+					}
+
+					const std::uint64_t leftValue = leftText == "2" ? 2U : 10U;
+					const std::uint64_t result    = leftValue ^ exponent;
+					const bool isPowerOfTwo       = leftValue == 2;
+					std::uint64_t suggestion      = isPowerOfTwo ? (1ULL << exponent) : 1U;
+					if (!isPowerOfTwo)
+					{
+						for (std::uint64_t factor = 0; factor < exponent; ++factor)
+						{
+							suggestion *= 10U;
+						}
+					}
+
+					const bool isError = tree.mErrorXorUsedAsPow;
+					const auto option  = isError ? "-Werror=xor-used-as-pow" : "-Wxor-used-as-pow";
+					std::string message = "result of '" + std::string(leftText) + "^" +
+						std::string(rightText) + "' is " + std::to_string(result) + "; did you mean '";
+					message += isPowerOfTwo ? "1 << " + std::string(rightText) :
+					"1e" + std::string(rightText);
+					message += "' (" + std::to_string(suggestion) + ")? [" + option + "]";
+					tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[operation]].offset,
+							std::move(message),
+							isError ? GrammarDiagnosticSeverity::Error : GrammarDiagnosticSeverity::Warning,
+							"syntax/xor-used-as-pow"});
+				}
+			}
+
+			if (tree.mWarnRedundantMove)
+			{
+				for (std::size_t statement = 0; statement + 6 < m_sig.size(); ++statement)
+				{
+					if (!Is(statement, "return") ||!Is(statement + 1, "std") ||
+						!Is(statement + 2, "::") ||!Is(statement + 3, "move") ||
+						!Is(statement + 4, "(") || m_match[statement + 4] != statement + 6 ||
+						tree.Tokens()[m_sig[statement + 5]].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					const auto name  = Text(statement + 5);
+					bool isParameter = false;
+					for (std::size_t open = 0; open < statement; ++open)
+					{
+						if (!Is(open, "(") || m_match[open] == Invalid ||
+							!Is(m_match[open] + 1, "{") || m_match[m_match[open] + 1] == Invalid ||
+							m_match[m_match[open] + 1] < statement)
+						{
+							continue;
+						}
+
+						for (auto parameter = open + 1; parameter < m_match[open]; ++parameter)
+						{
+							if (tree.Tokens()[m_sig[parameter]].kind == TokenKind::Identifier &&
+								Text(parameter) == name)
+							{
+								isParameter = true;
+								break;
+							}
+						}
+
+						if (isParameter)
+						{
+							break;
+						}
+					}
+
+					if (!isParameter)
+					{
+						continue;
+					}
+
+					const bool isError = tree.mErrorRedundantMove;
+					const auto option  = isError ? "-Werror=redundant-move" : "-Wredundant-move";
+					tree.m_diagnostics.push_back({tree.Tokens()[m_sig[statement + 1]].offset,
+							"redundant move in return statement [" + std::string(option) + "]",
+							isError ? GrammarDiagnosticSeverity::Error :
+							GrammarDiagnosticSeverity::Warning, "syntax/redundant-move"});
+				}
+			}
+
+			if (tree.mWarnPessimizingMove)
+			{
+				for (std::size_t statement = 0; statement + 5 < m_sig.size(); ++statement)
+				{
+					if (!Is(statement, "return") ||!Is(statement + 1, "std") ||
+						!Is(statement + 2, "::") ||!Is(statement + 3, "move") ||
+						!Is(statement + 4, "(") || m_match[statement + 4] == Invalid)
+					{
+						continue;
+					}
+
+					const std::size_t close = m_match[statement + 4];
+					if (close <= statement + 5)
+					{
+						continue;
+					}
+
+					std::size_t body = statement;
+					while (body > 0)
+					{
+						--body;
+						if (Is(body, "{") && m_match[body] > statement)
+						{
+							break;
+						}
+					}
+
+					bool localObject = false;
+					if (close == statement + 6 &&
+						m_tree.Tokens()[m_sig[statement + 5]].kind == TokenKind::Identifier)
+					{
+						const std::string_view name = Text(statement + 5);
+						for (std::size_t declaration = body + 1; declaration + 1 < statement + 5;
+							++declaration)
+						{
+							if (!Is(declaration + 1, name) ||
+								m_tree.Tokens()[m_sig[declaration + 1]].kind != TokenKind::Identifier)
+							{
+								continue;
+							}
+
+							if (declaration == body + 1 || Is(declaration - 1, ";") ||
+								Is(declaration - 1, "{"))
+							{
+								localObject = true;
+							}
+						}
+					}
+
+					const bool temporaryObject = close > statement + 6 &&
+						m_tree.Tokens()[m_sig[statement + 5]].kind == TokenKind::Identifier &&
+						(Is(statement + 6, "{") || Is(statement + 6, "("));
+					if (!localObject && !temporaryObject)
+					{
+						continue;
+					}
+
+					const bool isError = tree.mErrorPessimizingMove;
+					const auto option  = isError ? "-Werror=pessimizing-move" : "-Wpessimizing-move";
+					const auto message = localObject
+					? "moving a local object in a return statement prevents copy elision"
+					: "moving a temporary object prevents copy elision";
+					tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[statement + 1]].offset,
+							std::string(message) + " [" + option + "]",
+							isError ? GrammarDiagnosticSeverity::Error : GrammarDiagnosticSeverity::Warning,
+							"syntax/pessimizing-move"});
+				}
+			}
+
+			if (tree.mWarnBoolOperation)
+			{
+				std::unordered_map<std::string_view, bool> boolNames;
+				for (std::size_t type = 0; type + 1 < m_sig.size(); ++type)
+				{
+					if (Is(type, "bool") &&
+						m_tree.Tokens()[m_sig[type + 1]].kind == TokenKind::Identifier)
+					{
+						boolNames[Text(type + 1)] = true;
+					}
+				}
+
+				for (std::size_t operation = 0; operation + 1 < m_sig.size(); ++operation)
+				{
+					if (!Is(operation, "~"))
+					{
+						continue;
+					}
+
+					const std::string_view operand = Text(operation + 1);
+					if (operand != "true" && operand != "false" &&
+						(boolNames.find(operand) == boolNames.end()))
+					{
+						continue;
+					}
+
+					const bool isError = tree.mErrorBoolOperation;
+					const auto option  = isError ? "-Werror=bool-operation" : "-Wbool-operation";
+					tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[operation]].offset,
+							std::string("'~' on an expression of type 'bool' [") + option + "]",
+							isError ? GrammarDiagnosticSeverity::Error : GrammarDiagnosticSeverity::Warning,
+							"syntax/bool-operation"});
+				}
+			}
+
+			if (
+				tree.mWarnMemsetTransposedArgs || tree.mWarnMemsetEltSize ||
+				tree.mWarnSizeofPointerMemaccess)
+			{
+				struct ArrayShape
+				{
+					std::string count;
+					bool elementSizeExceedsOneByte = false;
+				};
+
+				std::unordered_map<std::string_view, ArrayShape> arrays;
+				static constexpr std::string_view typeWords[] = {
+					"bool", "char", "char8_t", "char16_t", "char32_t", "double", "float",
+					"int", "long", "short", "signed", "unsigned", "wchar_t", "const",
+					"volatile"
+				};
+				for (std::size_t name = 1; name + 3 < m_sig.size(); ++name)
+				{
+					if (m_tree.Tokens()[m_sig[name]].kind != TokenKind::Identifier ||
+						!Is(name + 1, "[") || m_match[name + 1] != name + 3 ||
+						m_tree.Tokens()[m_sig[name + 2]].kind != TokenKind::Number)
+					{
+						continue;
+					}
+
+					std::size_t typeBegin = name;
+					while (typeBegin > 0 && std::find(std::begin(typeWords), std::end(typeWords),
+						Text(typeBegin - 1)) != std::end(typeWords))
+					{
+						--typeBegin;
+					}
+
+					if (typeBegin == name)
+					{
+						continue;
+					}
+
+					const auto count = CaseIntegerValue(name + 2, name + 3);
+					if (!count || count->starts_with('-'))
+					{
+						continue;
+					}
+
+					bool oneByte = false;
+					for (std::size_t type = typeBegin; type < name; ++type)
+					{
+						oneByte = oneByte || Text(type) == "bool" || Text(type) == "char" ||
+							Text(type) == "char8_t";
+					}
+
+					arrays[Text(name)] = {*count, !oneByte};
+				}
+
+				std::unordered_map<std::string_view, bool> pointerNames;
+				for (std::size_t star = 1; star + 1 < m_sig.size(); ++star)
+				{
+					if (!Is(star, "*") ||
+						m_tree.Tokens()[m_sig[star + 1]].kind != TokenKind::Identifier)
+					{
+						continue;
+					}
+
+					const auto type = Text(star - 1);
+					if (std::find(std::begin(typeWords), std::end(typeWords), type) !=
+						std::end(typeWords))
+					{
+						pointerNames[Text(star + 1)] = true;
+					}
+				}
+
+				for (std::size_t function = 0; function + 1 < m_sig.size(); ++function)
+				{
+					const auto functionName = Text(function);
+					if ((functionName != "memset" && functionName != "__builtin_memset" &&
+						functionName != "memcpy" && functionName != "__builtin_memcpy" &&
+						functionName != "strncpy" && functionName != "strncat") ||
+						!Is(function + 1, "(") || m_match[function + 1] == Invalid)
+					{
+						continue;
+					}
+
+					if (function > 0 && (Is(function - 1, ".") || Is(function - 1, "->")))
+					{
+						continue;
+					}
+
+					if (function > 1 && Is(function - 1, "::") &&
+						Text(function - 2) != "std")
+					{
+						continue;
+					}
+
+					const auto close        = m_match[function + 1];
+					std::size_t firstComma  = Invalid;
+					std::size_t secondComma = Invalid;
+					for (std::size_t argument = function + 2; argument < close; ++argument)
+					{
+						if ((Is(argument, "(") || Is(argument, "[") || Is(argument, "{")) &&
+							m_match[argument] != Invalid)
+						{
+							argument = m_match[argument];
+							continue;
+						}
+
+						if (!Is(argument, ","))
+						{
+							continue;
+						}
+
+						if (firstComma == Invalid)
+						{
+							firstComma = argument;
+						}
+						else
+						{
+							secondComma = argument;
+							break;
+						}
+					}
+
+					if (firstComma == Invalid || secondComma == Invalid)
+					{
+						continue;
+					}
+
+					if (tree.mWarnSizeofPointerMemaccess &&
+						Is(secondComma + 1, "sizeof") && Is(secondComma + 2, "(") &&
+						m_match[secondComma + 2] == close - 1)
+					{
+						const auto destinationBegin = function + 2;
+						const auto destinationCount = firstComma - destinationBegin;
+						const auto operandBegin     = secondComma + 3;
+						const auto operandEnd       = close - 1;
+						bool matchesDestination     = false;
+						bool destinationIsAddress   = false;
+
+						if (destinationCount == 1 && operandBegin + 1 == operandEnd &&
+							m_tree.Tokens()[m_sig[destinationBegin]].kind == TokenKind::Identifier &&
+							Text(destinationBegin) == Text(operandBegin) &&
+							pointerNames.contains(Text(destinationBegin)))
+						{
+							matchesDestination = true;
+						}
+						else if (destinationCount == 2 && Is(destinationBegin, "&") &&
+							m_tree.Tokens()[m_sig[destinationBegin + 1]].kind == TokenKind::Identifier &&
+							operandBegin + 2 == operandEnd && Is(operandBegin, "&") &&
+							Text(destinationBegin + 1) == Text(operandBegin + 1))
+						{
+							matchesDestination   = true;
+							destinationIsAddress = true;
+						}
+
+						if (matchesDestination)
+						{
+							const auto signature = functionName == "memset" ||
+								functionName == "__builtin_memset"
+							? "void* memset(void*, int, size_t)"
+							: functionName == "memcpy" || functionName == "__builtin_memcpy"
+							? "void* memcpy(void*, const void*, size_t)"
+							: functionName == "strncpy"
+							? "char* strncpy(char*, const char*, size_t)"
+							: "char* strncat(char*, const char*, size_t)";
+							const auto suggestion = functionName == "strncpy" || functionName == "strncat"
+							? "did you mean to provide an explicit length?"
+							: destinationIsAddress
+							? "did you mean to remove the addressof?"
+							: "did you mean to dereference it?";
+							const bool isError = tree.mErrorSizeofPointerMemaccess;
+							const auto option = isError ? "-Werror=sizeof-pointer-memaccess"
+							: "-Wsizeof-pointer-memaccess";
+							tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[secondComma + 1]].offset,
+									std::string("argument to 'sizeof' in '") + signature +
+									"' call is the same expression as the destination; " + suggestion +
+									" [" + option + "]",
+									isError ? GrammarDiagnosticSeverity::Error
+									: GrammarDiagnosticSeverity::Warning,
+									"syntax/sizeof-pointer-memaccess"});
+						}
+					}
+
+					if (tree.mWarnMemsetTransposedArgs && secondComma + 2 == close &&
+						Text(firstComma + 1) != "0" && Text(secondComma + 1) == "0")
+					{
+						const bool isError = tree.mErrorMemsetTransposedArgs;
+						const auto option = isError ? "-Werror=memset-transposed-args"
+						: "-Wmemset-transposed-args";
+						tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[function]].offset,
+								std::string(
+								"'memset' used with constant zero length parameter; this could be due to transposed "
+								"parameters [") + option + "]",
+								isError ? GrammarDiagnosticSeverity::Error
+								: GrammarDiagnosticSeverity::Warning,
+								"syntax/memset-transposed-args"});
+					}
+
+					if (tree.mWarnMemsetEltSize && firstComma == function + 3 &&
+						m_tree.Tokens()[m_sig[function + 2]].kind == TokenKind::Identifier &&
+						secondComma + 2 == close)
+					{
+						const auto array      = arrays.find(Text(function + 2));
+						const auto byteLength = CaseIntegerValue(secondComma + 1, close);
+						if (array == arrays.end() ||!array->second.elementSizeExceedsOneByte ||
+							!byteLength || *byteLength != array->second.count)
+						{
+							continue;
+						}
+
+						const bool isError = tree.mErrorMemsetEltSize;
+						const auto option  = isError ? "-Werror=memset-elt-size" : "-Wmemset-elt-size";
+						tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[function]].offset,
+								std::string("'memset' used with length equal to number of elements without "
+								"multiplication by element size [") + option + "]",
+								isError ? GrammarDiagnosticSeverity::Error
+								: GrammarDiagnosticSeverity::Warning,
+								"syntax/memset-elt-size"});
+					}
+				}
+			}
+
 		}
 
 		void Run()
@@ -451,6 +2452,21 @@ namespace heimdall
 		std::uint64_t m_names_hash = 0;
 		std::vector<BlockName> m_block_names;
 		std::vector<std::size_t> m_block_starts;
+		struct SwitchContext
+		{
+			std::size_t node;
+			std::size_t warningOffset = 0;
+			std::size_t firstDefault  = Invalid;
+			std::vector<std::string> caseIntegerValues;
+			std::string selectorName;
+			std::vector<std::string> caseNames;
+			std::size_t lastCaseBodyBegin = Invalid;
+			std::size_t bodyNode          = Invalid;
+			std::size_t unreachableOffset = Invalid;
+			bool firstCaseSeen            = false;
+		};
+
+		std::vector<SwitchContext> m_switch_contexts;
 		std::size_t m_registered_upto   = 0;
 		std::uint64_t m_item_names_hash = 0;
 		// Top-level item currently being parsed (see FinishItem / TryReuseItem).
@@ -3046,6 +5062,103 @@ namespace heimdall
 			return GrammarKind::ExpressionStatement;
 		}
 
+		bool HasBreakOrContinueTarget(std::size_t parent, bool isContinue) const
+		{
+			auto ancestor = parent;
+			while (ancestor != Invalid && ancestor < m_tree.m_nodes_soa.size())
+			{
+				const auto kind = static_cast<GrammarKind>(m_tree.m_nodes_soa.kind[ancestor]);
+				if (kind == GrammarKind::FunctionDefinition || kind == GrammarKind::LambdaExpression)
+				{
+					return false;
+				}
+
+				if (kind == GrammarKind::LoopStatement || kind == GrammarKind::DoStatement ||
+					(!isContinue && kind == GrammarKind::SwitchStatement))
+				{
+					return true;
+				}
+
+				ancestor = m_tree.m_nodes_soa.parent[ancestor];
+			}
+
+			return false;
+		}
+
+		bool HasEnclosingSwitch(std::size_t parent) const
+		{
+			auto ancestor = parent;
+			while (ancestor != Invalid && ancestor < m_tree.m_nodes_soa.size())
+			{
+				const auto kind = static_cast<GrammarKind>(m_tree.m_nodes_soa.kind[ancestor]);
+				if (kind == GrammarKind::FunctionDefinition || kind == GrammarKind::LambdaExpression)
+				{
+					return false;
+				}
+
+				if (kind == GrammarKind::SwitchStatement)
+				{
+					return true;
+				}
+
+				ancestor = m_tree.m_nodes_soa.parent[ancestor];
+			}
+
+			return false;
+		}
+
+		std::optional<std::string> CaseIntegerValue(std::size_t begin, std::size_t end) const
+		{
+			bool negative = false;
+			if (Is(begin, "+") || Is(begin, "-"))
+			{
+				negative = Is(begin, "-");
+				++begin;
+			}
+
+			if (begin + 1 != end || m_tree.Tokens()[m_sig[begin]].kind != TokenKind::Number)
+			{
+				return std::nullopt;
+			}
+
+			std::string literal(Text(begin));
+			literal.erase(std::remove(literal.begin(), literal.end(), '\''), literal.end());
+			while (!literal.empty() &&
+				(literal.back() == 'u' || literal.back() == 'U' || literal.back() == 'l' ||
+				literal.back() == 'L' || literal.back() == 'z' || literal.back() == 'Z'))
+			{
+				literal.pop_back();
+			}
+
+			int base = 10;
+			if (literal.starts_with("0x") || literal.starts_with("0X"))
+			{
+				base = 16;
+				literal.erase(0, 2);
+			}
+			else if (literal.starts_with("0b") || literal.starts_with("0B"))
+			{
+				base = 2;
+				literal.erase(0, 2);
+			}
+			else if (literal.size() > 1 && literal.front() == '0')
+			{
+				base = 8;
+			}
+
+			std::uint64_t value = 0;
+			const auto[last, error] = std::from_chars(
+				literal.data(), literal.data() + literal.size(), value, base);
+			if (error != std::errc {} || last != literal.data() + literal.size())
+			{
+				return std::nullopt;
+			}
+
+			return negative && value != 0
+			? std::optional<std::string>("-" + std::to_string(value))
+			: std::optional<std::string>(std::to_string(value));
+		}
+
 		static int Precedence(std::string_view op)
 		{
 			if (op == ",")
@@ -3117,6 +5230,606 @@ namespace heimdall
 			return 0;
 		}
 
+		void ReportExpectedPrimaryExpression(std::size_t position)
+		{
+			if (position >= m_sig.size())
+			{
+				m_tree.m_diagnostics.push_back(
+					{m_tree.Source().size(), "expected primary-expression at end of input"});
+				return;
+			}
+
+			const auto token = Text(position);
+			m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[position]].offset,
+					std::string("expected primary-expression before '") + std::string(token) +
+					"' token"});
+		}
+
+		void ReportParenthesesWarning(std::size_t position, std::string message)
+		{
+			const bool warningAsError = m_tree.mErrorParentheses;
+			const auto code           = warningAsError ? "-Werror=parentheses" : "-Wparentheses";
+			message += " [" + std::string(code) + "]";
+			m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[position]].offset,
+					std::move(message), warningAsError ? GrammarDiagnosticSeverity::Error
+					: GrammarDiagnosticSeverity::Warning,
+					"syntax/parentheses"});
+		}
+
+		void ReportEmptyBody(std::size_t position, std::string_view statementKind)
+		{
+			const bool warningAsError = m_tree.mErrorEmptyBody;
+			const auto option         = warningAsError ? "-Werror=empty-body" : "-Wempty-body";
+			std::string message;
+			if (statementKind == "do")
+			{
+				message = "suggest explicit braces around empty body in 'do' statement";
+			}
+			else
+			{
+				message = "suggest braces around empty body in an '" +
+					std::string(statementKind) + "' statement";
+			}
+
+			message += " [" + std::string(option) + "]";
+			m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[position]].offset,
+					std::move(message), warningAsError ? GrammarDiagnosticSeverity::Error
+					: GrammarDiagnosticSeverity::Warning,
+					"syntax/empty-body"});
+		}
+
+		bool HasFallthroughComment(std::size_t begin, std::size_t end) const
+		{
+			for (const auto& token : m_tree.Tokens())
+			{
+				if ((token.kind != TokenKind::LineComment && token.kind != TokenKind::BlockComment) ||
+					token.offset < begin || token.offset >= end)
+				{
+					continue;
+				}
+
+				auto comment = m_tree.Source().substr(token.offset, token.length);
+				if (comment.starts_with("//"))
+				{
+					comment.remove_prefix(2);
+				}
+				else if (comment.starts_with("/*"))
+				{
+					comment.remove_prefix(2);
+					if (comment.ends_with("*/"))
+					{
+						comment.remove_suffix(2);
+					}
+				}
+
+				while (!comment.empty() && (comment.front() == ' ' || comment.front() == '\t'))
+				{
+					comment.remove_prefix(1);
+				}
+
+				while (!comment.empty() && (comment.back() == ' ' || comment.back() == '\t' ||
+					comment.back() == '.' || comment.back() == '!'))
+				{
+					comment.remove_suffix(1);
+				}
+
+				for (const auto prefix :
+					{
+						"ELSE, ", "ELSE ", "INTENTIONAL ", "INTENTIONALLY "
+				})
+				{
+					if (comment.starts_with(prefix))
+					{
+						comment.remove_prefix(std::char_traits<char>::length(prefix));
+						break;
+					}
+				}
+
+				std::string normalized(comment);
+				for (auto& character : normalized)
+				{
+					if (character >= 'A' && character <= 'Z')
+					{
+						character = static_cast<char>(character - 'A' + 'a');
+					}
+				}
+
+				static constexpr std::string_view markers[] = {
+					"fallthrough", "fall through", "fall-through", "fallthru", "fall thru",
+					"falls through", "falls-through", "falls-thru", "@fallthrough@",
+					"-fallthrough", "lint -fallthrough"};
+				if (std::find(std::begin(markers), std::end(markers), normalized) != std::end(markers))
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		void ReportImplicitFallthrough(std::size_t statement)
+		{
+			const bool warningAsError = m_tree.mErrorImplicitFallthrough;
+			const auto option = warningAsError ? "-Werror=implicit-fallthrough"
+			: "-Wimplicit-fallthrough=";
+			m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[statement]].offset,
+					std::string("this statement may fall through [") + option + "]",
+					warningAsError ? GrammarDiagnosticSeverity::Error
+					: GrammarDiagnosticSeverity::Warning,
+					"syntax/implicit-fallthrough"});
+		}
+
+		std::size_t LastDirectChild(std::size_t parent, std::size_t firstToken) const
+		{
+			const auto& nodes = m_tree.m_nodes_soa;
+			for (auto node = nodes.size(); node > 0; --node)
+			{
+				const auto candidate = node - 1;
+				if (nodes.Parent(candidate) == parent && nodes.FirstToken(candidate) >= firstToken)
+				{
+					return candidate;
+				}
+			}
+
+			return Invalid;
+		}
+
+		std::size_t FirstDirectChild(std::size_t parent, std::size_t firstToken) const
+		{
+			const auto& nodes = m_tree.m_nodes_soa;
+			for (std::size_t node = 0; node < nodes.size(); ++node)
+			{
+				if (nodes.Parent(node) == parent && nodes.FirstToken(node) >= firstToken)
+				{
+					return node;
+				}
+			}
+
+			return Invalid;
+		}
+
+		bool NodeCannotFallThrough(std::size_t node) const
+		{
+			const auto& nodes     = m_tree.m_nodes_soa;
+			const auto kind       = nodes.Kind(node);
+			const auto firstToken = nodes.FirstToken(node);
+			const auto firstSig = static_cast<std::size_t>(std::lower_bound(
+				m_sig.begin(), m_sig.end(), firstToken) - m_sig.begin());
+			if (firstSig >= m_sig.size())
+			{
+				return false;
+			}
+
+			if (kind == GrammarKind::ReturnStatement)
+			{
+				return true;
+			}
+
+			if (kind == GrammarKind::JumpStatement)
+			{
+				const auto keyword = Text(firstSig);
+				return keyword == "break" || keyword == "continue" || keyword == "goto" ||
+					keyword == "throw";
+			}
+
+			if (kind == GrammarKind::CompoundStatement)
+			{
+				const auto lastChild = LastDirectChild(node, firstToken + 1);
+				return lastChild != Invalid && NodeCannotFallThrough(lastChild);
+			}
+
+			if (kind == GrammarKind::IfStatement)
+			{
+				auto conditionOpen = firstSig + 1;
+				if (Is(conditionOpen, "constexpr") || Is(conditionOpen, "consteval"))
+				{
+					++conditionOpen;
+				}
+				else if (Is(conditionOpen, "!") && Is(conditionOpen + 1, "consteval"))
+				{
+					conditionOpen += 2;
+				}
+
+				if (!Is(conditionOpen, "(") || m_match[conditionOpen] == Invalid)
+				{
+					return false;
+				}
+
+				const auto bodySig = m_match[conditionOpen] + 1;
+				if (bodySig >= m_sig.size())
+				{
+					return false;
+				}
+
+				const auto thenNode = FirstDirectChild(node, m_sig[bodySig]);
+				if (thenNode == Invalid ||!NodeCannotFallThrough(thenNode))
+				{
+					return false;
+				}
+
+				const auto thenEnd = nodes.FirstToken(thenNode) + nodes.TokenCount(thenNode);
+				const auto elseSig = static_cast<std::size_t>(std::lower_bound(
+					m_sig.begin(), m_sig.end(), thenEnd) - m_sig.begin());
+				if (elseSig >= m_sig.size() ||!Is(elseSig, "else") || elseSig + 1 >= m_sig.size())
+				{
+					return false;
+				}
+
+				const auto elseNode = FirstDirectChild(node, m_sig[elseSig + 1]);
+				return elseNode != Invalid && NodeCannotFallThrough(elseNode);
+			}
+
+			return false;
+		}
+
+		void CheckImplicitFallthrough(
+			std::size_t bodyBegin,
+			std::size_t nextLabel,
+			std::size_t parent)
+		{
+			if (!m_tree.mWarnImplicitFallthrough || bodyBegin >= nextLabel)
+			{
+				return;
+			}
+
+			const auto firstToken = m_sig[bodyBegin];
+			const auto statement  = LastDirectChild(parent, firstToken);
+			if (statement == Invalid || m_tree.m_nodes_soa.Kind(statement) == GrammarKind::CaseLabel ||
+				NodeCannotFallThrough(statement))
+			{
+				return;
+			}
+
+			for (auto token = bodyBegin; token < nextLabel; ++token)
+			{
+				if (Text(token) == "fallthrough")
+				{
+					const auto offset      = m_tree.Tokens()[m_sig[token]].offset;
+					const auto sourceBegin = offset > 32 ? offset - 32 : 0;
+					const auto prefix      = m_tree.Source().substr(sourceBegin, offset - sourceBegin);
+					if (prefix.find("[[") != std::string_view::npos ||
+						prefix.find("__attribute__") != std::string_view::npos)
+					{
+						return;
+					}
+				}
+			}
+
+			const auto statementOffset = m_tree.Tokens()[firstToken].offset;
+			const auto labelOffset     = m_tree.Tokens()[m_sig[nextLabel]].offset;
+			if (!HasFallthroughComment(statementOffset, labelOffset))
+			{
+				ReportImplicitFallthrough(bodyBegin);
+			}
+		}
+
+		std::size_t IndentationColumn(std::size_t offset) const
+		{
+			const auto source    = m_tree.Source();
+			const auto lineBreak = offset == 0 ? std::string_view::npos : source.rfind('\n', offset - 1);
+			const auto lineStart = lineBreak == std::string_view::npos ? 0 : lineBreak + 1;
+			std::size_t column   = 0;
+			for (auto position = lineStart; position < offset; ++position)
+			{
+				if (source[position] == ' ')
+				{
+					++column;
+				}
+				else if (source[position] == '\t')
+				{
+					column += 8 - column % 8;
+				}
+				else
+				{
+					return 0;
+				}
+			}
+
+			return column;
+		}
+
+		bool IsOnDifferentLine(std::size_t first, std::size_t second) const
+		{
+			const auto source = m_tree.Source();
+			return source.find('\n', first) < second;
+		}
+
+		void ReportMisleadingIndentation(std::size_t clause, std::string_view statementKind)
+		{
+			const bool warningAsError = m_tree.mErrorMisleadingIndentation;
+			const auto option = warningAsError ? "-Werror=misleading-indentation"
+			: "-Wmisleading-indentation";
+			m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[clause]].offset,
+					std::string("this '") + std::string(statementKind) +
+					"' clause does not guard... [" + option + "]",
+					warningAsError ? GrammarDiagnosticSeverity::Error
+					: GrammarDiagnosticSeverity::Warning,
+					"syntax/misleading-indentation"});
+		}
+
+		void CheckMisleadingIndentation(
+			std::size_t clause,
+			std::size_t body,
+			std::size_t following,
+			std::string_view statementKind)
+		{
+			if (!m_tree.mWarnMisleadingIndentation || body >= m_sig.size() ||
+				following >= m_sig.size() || Is(body, "{") || Is(following, "else"))
+			{
+				return;
+			}
+
+			const auto clauseOffset    = m_tree.Tokens()[m_sig[clause]].offset;
+			const auto bodyOffset      = m_tree.Tokens()[m_sig[body]].offset;
+			const auto followingOffset = m_tree.Tokens()[m_sig[following]].offset;
+			if (IsOnDifferentLine(clauseOffset, bodyOffset) &&
+				IsOnDifferentLine(bodyOffset, followingOffset) &&
+				IndentationColumn(bodyOffset) > IndentationColumn(clauseOffset) &&
+				IndentationColumn(bodyOffset) == IndentationColumn(followingOffset))
+			{
+				ReportMisleadingIndentation(clause, statementKind);
+			}
+		}
+
+		bool IsLogicalOperandBoundary(std::size_t pos, bool isAnd) const
+		{
+			const auto text = Text(pos);
+			return text == "," || text == ";" || text == "?" || text == ":" ||
+				text == "=" || text == "+=" || text == "-=" || text == "*=" ||
+				text == "/=" || text == "%=" || text == "&=" || text == "|=" ||
+				text == "^=" || text == "<<=" || text == ">>=" || text == "||" ||
+				(isAnd && text == "&&");
+		}
+
+		bool SameLogicalOperands(std::size_t op, std::size_t begin, std::size_t end) const
+		{
+			const bool isAnd = Is(op, "&&");
+			auto leftBegin   = op;
+			while (leftBegin > begin)
+			{
+				const auto previous = leftBegin - 1;
+				if (IsLogicalOperandBoundary(previous, isAnd))
+				{
+					break;
+				}
+
+				if ((Is(previous, ")") || Is(previous, "]")) && m_match[previous] != Invalid)
+				{
+					leftBegin = m_match[previous];
+				}
+				else
+				{
+					leftBegin = previous;
+				}
+			}
+
+			auto rightEnd = op + 1;
+			while (rightEnd < end)
+			{
+				if (IsLogicalOperandBoundary(rightEnd, isAnd))
+				{
+					break;
+				}
+
+				if ((Is(rightEnd, "(") || Is(rightEnd, "[")) && m_match[rightEnd] != Invalid)
+				{
+					rightEnd = m_match[rightEnd] + 1;
+				}
+				else
+				{
+					++rightEnd;
+				}
+			}
+
+			auto leftEnd    = op;
+			auto rightBegin = op + 1;
+			const bool leftParenthesized = leftBegin < op && Is(leftBegin, "(") &&
+				m_match[leftBegin] == op - 1;
+			const bool rightParenthesized = rightBegin < rightEnd && Is(rightBegin, "(") &&
+				m_match[rightBegin] == rightEnd - 1;
+			if (leftParenthesized != rightParenthesized)
+			{
+				return false;
+			}
+
+			while (leftBegin < op && Is(leftBegin, "(") && m_match[leftBegin] == op - 1)
+			{
+				++leftBegin;
+				--leftEnd;
+			}
+
+			while (rightBegin < rightEnd && Is(rightBegin, "(") &&
+				m_match[rightBegin] == rightEnd - 1)
+			{
+				++rightBegin;
+				--rightEnd;
+			}
+
+			const auto leftSize  = leftEnd - leftBegin;
+			const auto rightSize = rightEnd - rightBegin;
+			if (leftSize != rightSize)
+			{
+				return false;
+			}
+
+			for (std::size_t index = 0; index < leftSize; ++index)
+			{
+				if (Text(leftBegin + index) != Text(rightBegin + index))
+				{
+					return false;
+				}
+			}
+
+			return leftSize > 0;
+		}
+
+		void ReportLogicalOpWarnings(std::size_t begin, std::size_t end)
+		{
+			for (auto pos = begin; pos < end; ++pos)
+			{
+				if ((Is(pos, "(") || Is(pos, "[") || Is(pos, "{")) &&
+					m_match[pos] != Invalid && m_match[pos] < end)
+				{
+					pos = m_match[pos];
+					continue;
+				}
+
+				if (!Is(pos, "&&") && !Is(pos, "||"))
+				{
+					continue;
+				}
+
+				if (!SameLogicalOperands(pos, begin, end))
+				{
+					continue;
+				}
+
+				const bool warningAsError = m_tree.mErrorLogicalOp;
+				const auto operatorName   = Is(pos, "&&") ? "and" : "or";
+				const auto option         = warningAsError ? "-Werror=logical-op" : "-Wlogical-op";
+				m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[begin]].offset,
+						std::string("logical '") + operatorName + "' of equal expressions [" + option + "]",
+						warningAsError ? GrammarDiagnosticSeverity::Error
+						: GrammarDiagnosticSeverity::Warning,
+						"syntax/logical-op"});
+			}
+		}
+
+		void ReportParenthesesWarnings(std::size_t begin, std::size_t end)
+		{
+			if ((!m_tree.mWarnParentheses && !m_tree.mWarnLogicalNotParentheses &&
+				!m_tree.mWarnLogicalOp) ||
+				begin >= end)
+			{
+				return;
+			}
+
+			std::vector<std::size_t> logicalAnd;
+			std::vector<std::size_t> assignments;
+			bool hasLogicalOr               = false;
+			bool hasChainedComparison       = false;
+			bool hasComparisonBitwiseMix    = false;
+			std::size_t comparisonCount     = 0;
+			std::size_t firstComparison     = Invalid;
+			std::size_t segmentComparison   = Invalid;
+			std::size_t segmentBitwise      = Invalid;
+			std::size_t ambiguousComparison = Invalid;
+			for (auto pos = begin; pos < end; ++pos)
+			{
+				if ((Is(pos, "(") || Is(pos, "[") || Is(pos, "{")) &&
+					m_match[pos] != Invalid && m_match[pos] < end)
+				{
+					pos = m_match[pos];
+					continue;
+				}
+
+				const auto text = Text(pos);
+				if (text == "&&")
+				{
+					logicalAnd.push_back(pos);
+					comparisonCount   = 0;
+					segmentComparison = Invalid;
+					segmentBitwise    = Invalid;
+				}
+				else if (text == "||")
+				{
+					hasLogicalOr      = true;
+					comparisonCount   = 0;
+					segmentComparison = Invalid;
+					segmentBitwise    = Invalid;
+				}
+				else if (text == "<" || text == ">" || text == "<=" || text == ">=" ||
+					text == "==" || text == "!=")
+				{
+					if (firstComparison == Invalid)
+					{
+						firstComparison = pos;
+					}
+
+					if (segmentBitwise != Invalid)
+					{
+						hasComparisonBitwiseMix = true;
+						ambiguousComparison     = pos;
+					}
+
+					if (segmentComparison == Invalid)
+					{
+						segmentComparison = pos;
+					}
+
+					++comparisonCount;
+					hasChainedComparison = hasChainedComparison || comparisonCount > 1;
+				}
+				else if (text == "&" || text == "|" || text == "^")
+				{
+					if (segmentComparison != Invalid)
+					{
+						hasComparisonBitwiseMix = true;
+						ambiguousComparison     = segmentComparison;
+					}
+
+					if (segmentBitwise == Invalid)
+					{
+						segmentBitwise = pos;
+					}
+				}
+				else if (text == "=" || text == "+=" || text == "-=" || text == "*=" ||
+					text == "/=" || text == "%=" || text == "&=" || text == "|=" ||
+					text == "^=" || text == "<<=" || text == ">>=")
+				{
+					assignments.push_back(pos);
+					comparisonCount   = 0;
+					segmentComparison = Invalid;
+					segmentBitwise    = Invalid;
+				}
+				else if (text == "?" || text == ":" || text == ",")
+				{
+					comparisonCount   = 0;
+					segmentComparison = Invalid;
+					segmentBitwise    = Invalid;
+				}
+			}
+
+			if (!assignments.empty())
+			{
+				ReportParenthesesWarning(begin,
+					"suggest parentheses around assignment used as truth value");
+			}
+
+			if (hasChainedComparison)
+			{
+				ReportParenthesesWarning(begin,
+					"comparisons like 'X<=Y<=Z' do not have their mathematical meaning");
+			}
+
+			if (hasComparisonBitwiseMix)
+			{
+				ReportParenthesesWarning(ambiguousComparison,
+					"suggest parentheses around comparison in operand of '" +
+					std::string(Text(segmentBitwise)) + "'");
+			}
+
+			if (!logicalAnd.empty() && hasLogicalOr)
+			{
+				ReportParenthesesWarning(logicalAnd.front(),
+					"suggest parentheses around '&&' within '||'");
+			}
+
+			if (m_tree.mWarnLogicalNotParentheses && Is(begin, "!") &&
+				!Is(begin + 1, "(") && firstComparison != Invalid)
+			{
+				const bool warningAsError = m_tree.mErrorLogicalNotParentheses;
+				const auto option = warningAsError ? "-Werror=logical-not-parentheses"
+				: "-Wlogical-not-parentheses";
+				m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[firstComparison]].offset,
+						std::string("logical not is only applied to the left hand side of comparison [") +
+						option + "]",
+						warningAsError ? GrammarDiagnosticSeverity::Error
+						: GrammarDiagnosticSeverity::Warning,
+						"syntax/logical-not-parentheses"});
+			}
+		}
+
 		std::size_t ParseExpression(
 			std::size_t pos,
 			std::size_t end,
@@ -3176,7 +5889,14 @@ namespace heimdall
 				}
 				else
 				{
-					pos = ParseExpression(pos, end, root, kFourteen);
+					if (pos >= end)
+					{
+						ReportExpectedPrimaryExpression(end);
+					}
+					else
+					{
+						pos = ParseExpression(pos, end, root, kFourteen);
+					}
 				}
 
 				SetNodeRange(root, begin, pos);
@@ -3365,6 +6085,15 @@ namespace heimdall
 					pos  = body;
 				}
 			}
+			else if ((first == "sizeof" || first == "alignof") && Is(pos + 1, "(") &&
+				m_match[pos + 1] != Invalid && m_match[pos + 1] < end &&
+				IsCastTypeId(pos + kTwo, m_match[pos + 1]))
+			{
+				const auto close = m_match[pos + 1];
+				root             = Add(GrammarKind::UnaryExpression, begin, close + 1, parent);
+				Add(GrammarKind::TypeSpecifier, pos + kTwo, close, root);
+				pos = close + 1;
+			}
 			else if (first == "sizeof" && Is(pos + 1, "...") && Is(pos + kTwo, "(") &&
 				m_match[pos + kTwo] != Invalid && m_match[pos + kTwo] < end)
 			{
@@ -3409,8 +6138,7 @@ namespace heimdall
 			}
 			else
 			{
-				m_tree.m_diagnostics.push_back(
-					{m_tree.Tokens()[m_sig[pos]].offset, "expected expression"});
+				ReportExpectedPrimaryExpression(pos);
 				root                   = Add(GrammarKind::ErrorExpression, pos, pos + 1, parent);
 				m_last_expression_node = root;
 				return pos + 1;
@@ -3762,12 +6490,26 @@ namespace heimdall
 
 				++pos;
 				const bool right_associative = precedence == kTwo;
-				pos                          = ParseExpression(pos, end, node, precedence +(right_associative ? 0 : 1));
+				if (pos >= end)
+				{
+					ReportExpectedPrimaryExpression(end);
+				}
+				else
+				{
+					pos = ParseExpression(
+						pos, end, node, precedence +(right_associative ? 0 : 1));
+				}
+
 				SetNodeRange(node, begin, pos);
 				root = node;
 			}
 
 			m_last_expression_node = root;
+			if (minimum == 1 && m_tree.mWarnLogicalOp)
+			{
+				ReportLogicalOpWarnings(begin, pos);
+			}
+
 			return pos;
 		}
 
@@ -3844,6 +6586,26 @@ namespace heimdall
 				++pos;
 			}
 
+			if (!m_switch_contexts.empty())
+			{
+				auto& switchContext = m_switch_contexts.back();
+				if (switchContext.bodyNode == parent && !switchContext.firstCaseSeen &&
+					switchContext.unreachableOffset == Invalid && !Is(pos, ";") &&
+					!Is(pos, "static_assert") && !Is(pos, "consteval") &&
+					!Is(pos, "case") && !Is(pos, "default"))
+				{
+					const auto semicolon = FindSemicolon(pos, end);
+					const auto kind = semicolon < end
+					? StatementKind(pos, semicolon + 1) : GrammarKind::Error;
+					if (kind != GrammarKind::DeclarationStatement &&
+						kind != GrammarKind::UsingDeclaration)
+					{
+						switchContext.unreachableOffset =
+							m_tree.Tokens()[m_sig[pos]].offset;
+					}
+				}
+			}
+
 			if (Is(pos, "}"))
 			{
 				return;
@@ -3880,6 +6642,41 @@ namespace heimdall
 			const auto keyword = Text(pos);
 			if (keyword == "case" || keyword == "default")
 			{
+				if (HasEnclosingSwitch(parent) && !m_switch_contexts.empty())
+				{
+					m_switch_contexts.back().firstCaseSeen = true;
+				}
+
+				if (!HasEnclosingSwitch(parent))
+				{
+					m_tree.m_diagnostics.push_back(
+						{m_tree.Tokens()[m_sig[pos]].offset,
+							"case label not within a switch statement"});
+				}
+				else if (keyword == "default" && !m_switch_contexts.empty())
+				{
+					const auto offset = m_tree.Tokens()[m_sig[pos]].offset;
+					if (m_switch_contexts.back().firstDefault != Invalid)
+					{
+						m_tree.m_diagnostics.push_back({offset,
+								"multiple default labels in one switch"});
+					}
+					else
+					{
+						m_switch_contexts.back().firstDefault = offset;
+					}
+				}
+				else if (keyword == "case" && !m_switch_contexts.empty())
+				{
+					for (auto name = pos + 1; name < end && !Is(name, ":"); ++name)
+					{
+						if (IsIdentifierToken(name))
+						{
+							m_switch_contexts.back().caseNames.emplace_back(Text(name));
+						}
+					}
+				}
+
 				auto colon = pos + 1;
 				while (colon < end && !Is(colon, ":") && !Is(colon, "}"))
 				{
@@ -3894,6 +6691,24 @@ namespace heimdall
 					}
 				}
 
+				if (keyword == "case" && HasEnclosingSwitch(parent) &&
+					!m_switch_contexts.empty())
+				{
+					if (auto value = CaseIntegerValue(pos + 1, colon))
+					{
+						auto& values = m_switch_contexts.back().caseIntegerValues;
+						if (std::find(values.begin(), values.end(), *value) != values.end())
+						{
+							m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[pos]].offset,
+									"duplicate case value"});
+						}
+						else
+						{
+							values.push_back(std::move(*value));
+						}
+					}
+				}
+
 				if (Is(colon, ":"))
 				{
 					++colon;
@@ -3904,8 +6719,34 @@ namespace heimdall
 						{m_tree.Tokens()[m_sig[pos]].offset, "expected ':' after case label"});
 				}
 
+				if (HasEnclosingSwitch(parent) && !m_switch_contexts.empty())
+				{
+					auto& switchContext = m_switch_contexts.back();
+					if (switchContext.lastCaseBodyBegin != Invalid)
+					{
+						CheckImplicitFallthrough(switchContext.lastCaseBodyBegin, pos, parent);
+					}
+
+					switchContext.lastCaseBodyBegin = colon;
+				}
+
 				Add(GrammarKind::CaseLabel, pos, colon, parent);
 				pos = colon;
+				return;
+			}
+
+			if (IsIdentifierToken(pos) && Is(pos + 1, ":"))
+			{
+				const auto label = Add(GrammarKind::LabelStatement, pos, pos + 2, parent);
+				pos += 2;
+				if (pos < end && !Is(pos, "}"))
+				{
+					ParseStatement(pos, end, label);
+				}
+
+				const auto past = pos > start ? m_sig[pos - 1] + 1 : m_sig[start] + 2;
+				m_tree.m_nodes_soa.token_count[label] =
+					past - m_tree.m_nodes_soa.first_token[label];
 				return;
 			}
 
@@ -3915,6 +6756,11 @@ namespace heimdall
 				++pos;
 				if (pos < end)
 				{
+					if (m_tree.mWarnEmptyBody && Is(pos, ";"))
+					{
+						ReportEmptyBody(pos, "do");
+					}
+
 					ParseStatement(pos, end, node);
 				}
 
@@ -3998,6 +6844,14 @@ namespace heimdall
 				: keyword == "switch" ? GrammarKind::SwitchStatement
 				: GrammarKind::LoopStatement;
 				const auto node = Add(kind, start, start + 1, parent);
+				if (keyword == "switch")
+				{
+					SwitchContext context;
+					context.node          = node;
+					context.warningOffset = m_tree.Tokens()[m_sig[start]].offset;
+					m_switch_contexts.push_back(std::move(context));
+				}
+
 				m_block_starts.push_back(
 					m_block_names.size()); // `for (int i...)` is visible to the body only
 				++pos;
@@ -4020,9 +6874,24 @@ namespace heimdall
 							"expected constexpr declaration in expansion statement"});
 				}
 
+				std::size_t condition_open = Invalid;
 				if (Is(pos, "(") && m_match[pos] != Invalid)
 				{
+					condition_open   = pos;
 					const auto close = m_match[pos];
+					if (keyword == "switch" && close == pos + 2 &&
+						IsIdentifierToken(pos + 1) && !m_switch_contexts.empty())
+					{
+						m_switch_contexts.back().selectorName = Text(pos + 1);
+					}
+
+					if (keyword == "switch" && !m_switch_contexts.empty())
+					{
+						m_switch_contexts.back().warningOffset = pos + 1 < close
+						? m_tree.Tokens()[m_sig[pos + 1]].offset
+						: m_tree.Tokens()[m_sig[start]].offset;
+					}
+
 					if (keyword == "for")
 					{
 						const auto first_sep = FindSemicolon(pos + 1, close);
@@ -4106,14 +6975,33 @@ namespace heimdall
 							{
 								ParseExpression(sep + 1, close, node);
 							}
+							else if (sep < close)
+							{
+								ReportExpectedPrimaryExpression(close);
+							}
 						}
-						else
+						else if (pos + 1 < close)
 						{
 							ParseExpression(pos + 1, close, node);
 						}
+						else
+						{
+							ReportExpectedPrimaryExpression(close);
+						}
+					}
+
+					if (keyword == "if" || keyword == "while" || keyword == "switch")
+					{
+						ReportParenthesesWarnings(condition_open + 1, close);
 					}
 
 					pos = close + 1;
+				}
+
+				const auto body_begin = pos;
+				if (m_tree.mWarnEmptyBody && keyword == "if" && Is(body_begin, ";"))
+				{
+					ReportEmptyBody(body_begin, "if");
 				}
 
 				if (pos < end && !Is(pos, "}"))
@@ -4121,9 +7009,57 @@ namespace heimdall
 					ParseStatement(pos, end, node);
 				}
 
+				if (keyword == "if" || keyword == "while" || keyword == "for")
+				{
+					CheckMisleadingIndentation(start, body_begin, pos, keyword);
+				}
+
+				if (keyword == "if" && m_tree.mWarnDanglingElse &&
+					condition_open != Invalid && Is(body_begin, "if"))
+				{
+					auto nested  = body_begin;
+					bool hasElse = false;
+					while (nested < pos)
+					{
+						if (Is(nested, "else"))
+						{
+							hasElse = true;
+							break;
+						}
+
+						if ((Is(nested, "(") || Is(nested, "[") || Is(nested, "{")) &&
+							m_match[nested] != Invalid && m_match[nested] > nested)
+						{
+							nested = m_match[nested] + 1;
+						}
+						else
+						{
+							++nested;
+						}
+					}
+
+					if (hasElse)
+					{
+						const bool warningAsError = m_tree.mErrorDanglingElse;
+						m_tree.m_diagnostics.push_back({
+								m_tree.Tokens()[m_sig[condition_open]].offset,
+								warningAsError
+								? "suggest explicit braces to avoid ambiguous 'else' [-Werror=dangling-else]"
+								: "suggest explicit braces to avoid ambiguous 'else' [-Wdangling-else]",
+								warningAsError ? GrammarDiagnosticSeverity::Error
+								: GrammarDiagnosticSeverity::Warning,
+								"syntax/dangling-else"});
+					}
+				}
+
 				if (keyword == "if" && Is(pos, "else"))
 				{
 					++pos;
+					if (m_tree.mWarnEmptyBody && Is(pos, ";"))
+					{
+						ReportEmptyBody(pos, "else");
+					}
+
 					if (pos < end && !Is(pos, "}"))
 					{
 						ParseStatement(pos, end, node);
@@ -4134,6 +7070,145 @@ namespace heimdall
 					pos > start ? m_sig[pos - 1] + 1 : m_tree.m_nodes_soa.first_token[node];
 				m_tree.m_nodes_soa.token_count[node] = past - m_tree.m_nodes_soa.first_token[node];
 				PopBlock();
+				if (keyword == "switch")
+				{
+					auto& switchContext = m_switch_contexts.back();
+					if (m_tree.mWarnSwitchUnreachable && switchContext.firstCaseSeen &&
+						switchContext.unreachableOffset != Invalid)
+					{
+						const bool warningAsError = m_tree.mErrorSwitchUnreachable;
+						const auto option = warningAsError ? "-Werror=switch-unreachable"
+						: "-Wswitch-unreachable";
+						m_tree.m_diagnostics.push_back({switchContext.unreachableOffset,
+								std::string("statement will never be executed [") + option + "]",
+								warningAsError ? GrammarDiagnosticSeverity::Error
+								: GrammarDiagnosticSeverity::Warning,
+								"syntax/switch-unreachable"});
+					}
+
+					if (!switchContext.selectorName.empty() &&
+						(m_tree.mWarnSwitch || m_tree.mWarnSwitchEnum))
+					{
+						for (std::size_t enumNode = 0; enumNode < m_tree.m_nodes_soa.size(); ++enumNode)
+						{
+							if (m_tree.m_nodes_soa.Kind(enumNode) != GrammarKind::RecordDefinition)
+							{
+								continue;
+							}
+
+							const auto enumSig = SigOf(m_tree.m_nodes_soa.FirstToken(enumNode));
+							if (enumSig >= m_sig.size() ||!Is(enumSig, "enum"))
+							{
+								continue;
+							}
+
+							const auto enumName = TagNameAt(enumSig);
+							if (enumName.empty())
+							{
+								continue;
+							}
+
+							std::size_t enumOpen = enumSig + 1;
+							while (enumOpen < m_sig.size() && !Is(enumOpen, "{"))
+							{
+								++enumOpen;
+							}
+
+							if (enumOpen >= m_sig.size() || m_match[enumOpen] == Invalid)
+							{
+								continue;
+							}
+
+							std::vector<std::string_view> enumValues;
+							auto valueBegin      = enumOpen + 1;
+							const auto enumClose = m_match[enumOpen];
+							while (valueBegin < enumClose)
+							{
+								const auto valueEnd = FindComma(valueBegin, enumClose);
+								for (auto name = valueBegin; name < valueEnd; ++name)
+								{
+									if (IsIdentifierToken(name))
+									{
+										enumValues.push_back(Text(name));
+										break;
+									}
+								}
+
+								valueBegin = valueEnd + 1;
+							}
+
+							bool selectorHasEnumType = false;
+							for (std::size_t use = 0; use < m_sig.size(); ++use)
+							{
+								if (Text(use) != switchContext.selectorName ||
+									m_tree.Tokens()[m_sig[use]].offset > switchContext.warningOffset)
+								{
+									continue;
+								}
+
+								for (std::size_t type = use; type > 0 && use - type < 6; --type)
+								{
+									if (Text(type - 1) == enumName)
+									{
+										selectorHasEnumType = true;
+										break;
+									}
+								}
+
+								if (selectorHasEnumType)
+								{
+									break;
+								}
+							}
+
+							if (!selectorHasEnumType)
+							{
+								continue;
+							}
+
+							for (const auto enumValue : enumValues)
+							{
+								if (std::find(switchContext.caseNames.begin(), switchContext.caseNames.end(),
+									enumValue) != switchContext.caseNames.end() ||
+									(m_tree.mWarnSwitch && !m_tree.mWarnSwitchEnum &&
+									switchContext.firstDefault != Invalid))
+								{
+									continue;
+								}
+
+								const bool warningAsError = m_tree.mWarnSwitchEnum
+								? m_tree.mErrorSwitchEnum : m_tree.mErrorSwitch;
+								const auto option = m_tree.mWarnSwitchEnum
+								? (warningAsError ? "-Werror=switch-enum" : "-Wswitch-enum")
+								: (warningAsError ? "-Werror=switch" : "-Wswitch");
+								m_tree.m_diagnostics.push_back({switchContext.warningOffset,
+										"enumeration value '" + std::string(enumValue) +
+										"' not handled in switch [" + option + "]",
+										warningAsError ? GrammarDiagnosticSeverity::Error
+										: GrammarDiagnosticSeverity::Warning,
+										"syntax/switch-enum"});
+							}
+
+							break;
+						}
+					}
+
+					if (m_tree.mWarnSwitchDefault &&
+						m_switch_contexts.back().firstDefault == Invalid)
+					{
+						const bool warningAsError = m_tree.mErrorSwitchDefault;
+						const auto option = warningAsError ? "-Werror=switch-default"
+						: "-Wswitch-default";
+						m_tree.m_diagnostics.push_back({m_switch_contexts.back().warningOffset,
+								std::string("switch missing default case [") + option + "]",
+								warningAsError ? GrammarDiagnosticSeverity::Error
+								: GrammarDiagnosticSeverity::Warning,
+								"syntax/switch-default"});
+					}
+
+					m_switch_contexts.pop_back();
+				}
+
 				return;
 			}
 
@@ -4224,9 +7299,20 @@ namespace heimdall
 					return;
 				}
 
-				pos                   = semicolon + 1;
-				const auto kind       = StatementKind(start, pos);
-				const auto node       = Add(kind, start, pos, parent);
+				pos             = semicolon + 1;
+				const auto kind = StatementKind(start, pos);
+				const auto node = Add(kind, start, pos, parent);
+				if (Is(start, "break") && !HasBreakOrContinueTarget(parent, false))
+				{
+					m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[start]].offset,
+							"break statement not within loop or switch"});
+				}
+				else if (Is(start, "continue") && !HasBreakOrContinueTarget(parent, true))
+				{
+					m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[start]].offset,
+							"continue statement not within a loop"});
+				}
+
 				auto expression_begin = start;
 				if (kind == GrammarKind::ReturnStatement)
 				{
@@ -4264,6 +7350,11 @@ namespace heimdall
 				return;
 			}
 
+			if (end > start && Precedence(Text(end - 1)) > 0)
+			{
+				ReportExpectedPrimaryExpression(end);
+			}
+
 			m_tree.m_diagnostics.push_back({m_tree.Tokens()[m_sig[start]].offset,
 					"expected ';' before end of compound statement"});
 			while (pos < end && !Is(pos, "}") && !Is(pos, ";"))
@@ -4298,6 +7389,11 @@ namespace heimdall
 			const DepthGuard depth(mGrammarDepth);
 			const auto start = pos++;
 			const auto node  = Add(GrammarKind::CompoundStatement, start, start + 1, parent);
+			if (!m_switch_contexts.empty() && m_switch_contexts.back().node == parent)
+			{
+				m_switch_contexts.back().bodyNode = node;
+			}
+
 			m_block_starts.push_back(m_block_names.size());
 			if (parent < m_tree.m_nodes_soa.size() &&
 				static_cast<GrammarKind>(m_tree.m_nodes_soa.kind[parent]) ==

@@ -305,7 +305,97 @@ namespace heimdall
 		bool SameOptions(const ParserOptions& a, const ParserOptions& b)
 		{
 			return a.standard == b.standard && a.Macros() == b.Macros() &&
-				a.type_names == b.type_names;
+				a.type_names == b.type_names &&
+				a.warnDanglingElse == b.warnDanglingElse &&
+				a.errorDanglingElse == b.errorDanglingElse &&
+				a.warnParentheses == b.warnParentheses &&
+				a.errorParentheses == b.errorParentheses &&
+				a.warnLogicalNotParentheses == b.warnLogicalNotParentheses &&
+				a.errorLogicalNotParentheses == b.errorLogicalNotParentheses &&
+				a.warnLogicalOp == b.warnLogicalOp && a.errorLogicalOp == b.errorLogicalOp &&
+				a.warnSwitchDefault == b.warnSwitchDefault &&
+				a.errorSwitchDefault == b.errorSwitchDefault &&
+				a.warnSwitch == b.warnSwitch && a.warnSwitchEnum == b.warnSwitchEnum &&
+				a.errorSwitch == b.errorSwitch && a.errorSwitchEnum == b.errorSwitchEnum &&
+				a.warnSwitchUnreachable == b.warnSwitchUnreachable &&
+				a.errorSwitchUnreachable == b.errorSwitchUnreachable &&
+				a.warnEmptyBody == b.warnEmptyBody && a.errorEmptyBody == b.errorEmptyBody &&
+				a.warnMisleadingIndentation == b.warnMisleadingIndentation &&
+				a.errorMisleadingIndentation == b.errorMisleadingIndentation &&
+				a.warnImplicitFallthrough == b.warnImplicitFallthrough &&
+				a.errorImplicitFallthrough == b.errorImplicitFallthrough &&
+				a.gccWarningContext == b.gccWarningContext &&
+				a.warnUnusedVariable == b.warnUnusedVariable &&
+				a.errorUnusedVariable == b.errorUnusedVariable &&
+				a.warnUnusedFunction == b.warnUnusedFunction &&
+				a.errorUnusedFunction == b.errorUnusedFunction &&
+				a.warnUnusedLabel == b.warnUnusedLabel &&
+				a.errorUnusedLabel == b.errorUnusedLabel &&
+				a.warnUnusedLocalTypedefs == b.warnUnusedLocalTypedefs &&
+				a.errorUnusedLocalTypedefs == b.errorUnusedLocalTypedefs &&
+				a.warnUnusedValue == b.warnUnusedValue &&
+				a.errorUnusedValue == b.errorUnusedValue &&
+				a.warnUninitialized == b.warnUninitialized &&
+				a.errorUninitialized == b.errorUninitialized &&
+				a.errorMaybeUninitialized == b.errorMaybeUninitialized &&
+				a.warnCharSubscripts == b.warnCharSubscripts &&
+				a.errorCharSubscripts == b.errorCharSubscripts &&
+				a.warnSignCompare == b.warnSignCompare &&
+				a.errorSignCompare == b.errorSignCompare &&
+				a.warnIntInBoolContext == b.warnIntInBoolContext &&
+				a.errorIntInBoolContext == b.errorIntInBoolContext &&
+				a.warnBoolCompare == b.warnBoolCompare &&
+				a.errorBoolCompare == b.errorBoolCompare &&
+				a.warnEnumCompare == b.warnEnumCompare &&
+				a.errorEnumCompare == b.errorEnumCompare &&
+				a.warnTautologicalCompare == b.warnTautologicalCompare &&
+				a.errorTautologicalCompare == b.errorTautologicalCompare &&
+				a.warnTypeLimits == b.warnTypeLimits &&
+				a.errorTypeLimits == b.errorTypeLimits &&
+				a.warnFloatEqual == b.warnFloatEqual &&
+				a.errorFloatEqual == b.errorFloatEqual &&
+				a.warnUndef == b.warnUndef &&
+				a.errorUndef == b.errorUndef &&
+				a.warnMultichar == b.warnMultichar &&
+				a.errorMultichar == b.errorMultichar &&
+				a.warnComment == b.warnComment &&
+				a.errorComment == b.errorComment &&
+				a.warnTrigraphs == b.warnTrigraphs &&
+				a.errorTrigraphs == b.errorTrigraphs &&
+				a.warnSizeofPointerDiv == b.warnSizeofPointerDiv &&
+				a.errorSizeofPointerDiv == b.errorSizeofPointerDiv &&
+				a.warnSizeofArrayDiv == b.warnSizeofArrayDiv &&
+				a.errorSizeofArrayDiv == b.errorSizeofArrayDiv &&
+				a.warnMemsetTransposedArgs == b.warnMemsetTransposedArgs &&
+				a.errorMemsetTransposedArgs == b.errorMemsetTransposedArgs &&
+				a.warnMemsetEltSize == b.warnMemsetEltSize &&
+				a.errorMemsetEltSize == b.errorMemsetEltSize &&
+				a.warnSizeofPointerMemaccess == b.warnSizeofPointerMemaccess &&
+				a.errorSizeofPointerMemaccess == b.errorSizeofPointerMemaccess &&
+				a.warnSizeofArrayArgument == b.warnSizeofArrayArgument &&
+				a.errorSizeofArrayArgument == b.errorSizeofArrayArgument &&
+				a.warnArrayCompare == b.warnArrayCompare &&
+				a.errorArrayCompare == b.errorArrayCompare &&
+				a.warnXorUsedAsPow == b.warnXorUsedAsPow &&
+				a.errorXorUsedAsPow == b.errorXorUsedAsPow &&
+				a.warnBoolOperation == b.warnBoolOperation &&
+				a.errorBoolOperation == b.errorBoolOperation &&
+				a.warnPessimizingMove == b.warnPessimizingMove &&
+				a.errorPessimizingMove == b.errorPessimizingMove &&
+				a.warnShiftCountNegative == b.warnShiftCountNegative &&
+				a.errorShiftCountNegative == b.errorShiftCountNegative &&
+				a.warnShiftCountOverflow == b.warnShiftCountOverflow &&
+				a.errorShiftCountOverflow == b.errorShiftCountOverflow &&
+				a.warnShiftNegativeValue == b.warnShiftNegativeValue &&
+				a.errorShiftNegativeValue == b.errorShiftNegativeValue &&
+				a.warnInitSelf == b.warnInitSelf &&
+				a.warnUnusedParameter == b.warnUnusedParameter &&
+				a.errorUnusedParameter == b.errorUnusedParameter &&
+				a.warnUnusedButSetVariableLevel == b.warnUnusedButSetVariableLevel &&
+				a.errorUnusedButSetVariable == b.errorUnusedButSetVariable &&
+				a.warnUnusedButSetParameterLevel == b.warnUnusedButSetParameterLevel &&
+				a.errorUnusedButSetParameter == b.errorUnusedButSetParameter &&
+				a.warnReturnType == b.warnReturnType && a.errorReturnType == b.errorReturnType;
 		}
 
 		void InvalidateDependents(detail::WorkspaceState& state, DocumentId changed)
@@ -486,6 +576,7 @@ namespace heimdall
 			ParserOptions options;
 			options.standard          = command.standard;
 			options.predefined_macros = command.defines;
+			options.ApplyGccWarningOptions(command.arguments);
 			for (const auto& name : command.undefines)
 			{
 				options.predefined_macros.erase(name);

@@ -250,6 +250,25 @@ TEST(IndexRename, SameNameInAnotherNamespaceIsLeftAlone)
               "#include \"a.hpp\"\n#include \"b.hpp\"\na::Thing x;\nb::Item y;\n");
 }
 
+TEST(IndexRename, RenamesGlobalUsedThroughAnUnresolvedUsingDirective)
+{
+    Project project(
+        {
+            {
+                "a.hpp", "namespace heimdall { inline constexpr int kNone = 0; }\n"
+        },
+            {"use.cpp", "#include \"a.hpp\"\nusing namespace heimdall;\nint f() { return kNone; }\n"},
+    });
+
+    const auto plan = project.Rename("a.hpp", project.At("a.hpp", "kNone"), "kNothing");
+
+    ASSERT_TRUE(plan.has_value()) << plan.error().message;
+    const auto result = project.Apply(*plan);
+    EXPECT_EQ(result.at("a.hpp"), "namespace heimdall { inline constexpr int kNothing = 0; }\n");
+    EXPECT_EQ(result.at("use.cpp"),
+              "#include \"a.hpp\"\nusing namespace heimdall;\nint f() { return kNothing; }\n");
+}
+
 TEST(IndexRename, UsingDeclarationsAndFriendNamesAreRenamed)
 {
     Project project(
@@ -941,6 +960,44 @@ TEST(IndexRename, ExactModeIgnoresUnresolvedIncludesInNonEditableDependencies)
     const auto plan = project.Rename("a.hpp", project.At("a.hpp", "Compute"), "Evaluate");
 
     ASSERT_TRUE(plan.has_value()) << plan.error().message;
+}
+
+TEST(IndexRename, UnrelatedFileWithIncompleteIncludesDoesNotBlockRename)
+{
+    Project project(
+        {
+            {
+                "a.hpp", "int Compute();\n"
+        },
+            {"use.cpp", "#include \"a.hpp\"\nint f() { return Compute(); }\n"},
+            {"bench/corpus/preprocessor_sample.hpp", "#include HEADER_NAME\nint sample;\n"},
+    });
+    std::vector<std::shared_ptr<const idx::FileShard>> shards;
+    for (const auto& [path, text] : project.files)
+    {
+        const auto tree = heimdall::ParseTree::Parse(text);
+        const auto model = heimdall::Binder::Bind(tree);
+        shards.push_back(idx::ShardBuilder::Build(model, path, 0,
+                                                  [](std::string_view spelling, bool, std::uint32_t)->std::optional<std::string>
+            {
+                return spelling == "a.hpp" ? std::optional<std::string>("a.hpp") : std::nullopt;
+        }));
+    }
+
+    project.snapshot = idx::IndexSnapshot::Build(std::move(shards));
+    project.context.requireExactIncludes = true;
+    const auto corpus = project.snapshot->ShardFor("bench/corpus/preprocessor_sample.hpp");
+    ASSERT_NE(corpus, idx::kInvalid);
+    EXPECT_FALSE(project.snapshot->Shards()[corpus]->ExactIncludes());
+
+    const auto plan = project.Rename("a.hpp", project.At("a.hpp", "Compute"), "Evaluate");
+
+    ASSERT_TRUE(plan.has_value()) << plan.error().message;
+    const auto result = project.Apply(*plan);
+    EXPECT_EQ(result.at("a.hpp"), "int Evaluate();\n");
+    EXPECT_EQ(result.at("use.cpp"), "#include \"a.hpp\"\nint f() { return Evaluate(); }\n");
+    EXPECT_EQ(result.at("bench/corpus/preprocessor_sample.hpp"),
+              project.files.at("bench/corpus/preprocessor_sample.hpp"));
 }
 
 TEST(IndexRename, ExactModeRefusesHeuristicIncludeVisibility)

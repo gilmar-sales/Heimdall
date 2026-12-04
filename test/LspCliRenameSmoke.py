@@ -71,7 +71,7 @@ try:
     assert "result" in renamed, renamed
     change = renamed["result"]["documentChanges"][0]
     assert change["textDocument"] == {"uri": uri, "version": 1}, change
-    assert len(change["edits"]) == 8, change
+    assert len(change["edits"]) == 2, change
     assert all(edit["newText"] == "kUsageErrorExitCode" for edit in change["edits"])
 
     # Compiler verification must reject hidden macro uses and new macro names.

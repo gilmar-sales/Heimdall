@@ -289,3 +289,18 @@ jobs:
           SHA256SUMS.txt
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Publish VSIX to OpenVSX
+      env:
+        OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      run: |
+        if [ -z "$OVSX_PAT" ]; then
+          echo "::error::OVSX_PAT secret is not set. Add your OpenVSX Personal Access Token to repository secrets."
+          exit 1
+        fi
+        npx --yes ovsx publish dist/*.vsix -p "$OVSX_PAT"

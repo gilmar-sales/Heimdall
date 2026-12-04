@@ -27,7 +27,6 @@ const SOURCE_FILE_GLOB = '**/*.{c,cc,cpp,cxx,c++,h,hh,hpp,hxx,inl,ipp,tpp,cppm,i
 let client: LanguageClient | undefined;
 let output: vscode.LogOutputChannel;
 let sourceWatcher: vscode.FileSystemWatcher | undefined;
-let indexStatus: vscode.StatusBarItem | undefined;
 // Dimmed ranges of `#if`-excluded code, keyed by document URI string.
 const inactiveRanges = new Map<string, vscode.Range[]>();
 let inactiveDecoration: vscode.TextEditorDecorationType | undefined;
@@ -92,37 +91,6 @@ function handleInactiveRegions(params: InactiveRegionsParams): void {
 // Rulers this extension wrote, keyed by `${folder}|${language}`, so user-owned
 // `editor.rulers` values are never touched and ours can be withdrawn again.
 const appliedRulers = new Map<string, number[]>();
-
-interface IndexStatus {
-    state: 'indexing' | 'ready' | 'cancelled';
-    done: number;
-    total: number;
-    elapsedMs: number;
-    activity?: string;
-}
-
-function formatElapsed(milliseconds: number): string {
-    return milliseconds < 1000 ? `${milliseconds} ms` : `${(milliseconds / 1000).toFixed(1)} s`;
-}
-
-function showIndexStatus(status: IndexStatus): void {
-    if (!indexStatus) {
-        return;
-    }
-    const elapsed = formatElapsed(status.elapsedMs);
-    if (status.state === 'indexing') {
-        const activity = status.activity ? ` — ${status.activity}` : '';
-        indexStatus.text = `$(sync~spin) Heimdall: indexing ${status.done}/${status.total} (${elapsed})${activity}`;
-        indexStatus.tooltip = `Heimdall is indexing the workspace for Go to Symbol in Workspace.${activity}`;
-    } else if (status.state === 'cancelled') {
-        indexStatus.text = `$(circle-slash) Heimdall: indexing cancelled (${status.done}/${status.total})`;
-        indexStatus.tooltip = `Indexing stopped after ${elapsed}.`;
-    } else {
-        indexStatus.text = `$(check) Heimdall: ${status.total} files indexed in ${elapsed}`;
-        indexStatus.tooltip = `Go to Symbol in Workspace is ready: ${status.total} files indexed in ${elapsed}.`;
-    }
-    indexStatus.show();
-}
 
 function findOnPath(executable: string): string | undefined {
     try {
@@ -451,10 +419,6 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
         run: { command: stagedServerPath, args: [] },
         debug: { command: stagedServerPath, args: [] },
     };
-    indexStatus?.dispose();
-    indexStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
-    indexStatus.name = 'Heimdall symbol index';
-    context.subscriptions.push(indexStatus);
     sourceWatcher?.dispose();
     sourceWatcher = vscode.workspace.createFileSystemWatcher(SOURCE_FILE_GLOB);
     context.subscriptions.push(sourceWatcher);
@@ -472,7 +436,6 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
             workspaceDiagnostics: configuration.get<boolean>('workspaceDiagnostics', true),
             workspaceSymbols: configuration.get<boolean>('workspaceSymbols', true),
             inlayHints: configuration.get<boolean>('inlayHints', true),
-            indexStatus: true,
             compileCommands,
             workspaceRoot,
         },
@@ -489,11 +452,58 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
                 const items = preserveCompletionRanking(Array.isArray(result) ? result : result.items, prefix);
                 return items ? new vscode.CompletionList(items, true) : result;
             },
+            provideRenameEdits: async (document, position, newName, token, next) => {
+                const activeClient = client;
+                if (!activeClient) {
+                    return next(document, position, newName, token);
+                }
+
+                const params = {
+                    textDocument: { uri: document.uri.toString() },
+                    position: { line: position.line, character: position.character },
+                    newName,
+                };
+                let retryDelay = 250;
+                const maxAttempts = 90;
+                for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                    if (token.isCancellationRequested) {
+                        return null;
+                    }
+
+                    try {
+                        const result = await activeClient.sendRequest<any>(
+                            'textDocument/rename', params, token);
+                        if (!result) {
+                            return null;
+                        }
+
+                        return await activeClient.protocol2CodeConverter.asWorkspaceEdit(result, token);
+                    } catch (error) {
+                        const message = String(error);
+                        const lowerMessage = message.toLowerCase();
+                        const waitingForIndex = lowerMessage.includes('coverage') ||
+                            lowerMessage.includes('index') || lowerMessage.includes('skipped');
+                        if (!waitingForIndex) {
+                            throw error;
+                        }
+
+                        if (attempt + 1 === maxAttempts) {
+                            break;
+                        }
+
+                        await new Promise(resolve => setTimeout(resolve, retryDelay));
+                        retryDelay = Math.min(retryDelay * 2, 2000);
+                    }
+                }
+
+                void vscode.window.showWarningMessage(
+                    'Heimdall is still indexing the workspace. Try renaming again shortly.');
+                return null;
+            },
         },
     };
 
     client = new LanguageClient('heimdall', 'Heimdall', serverOptions, clientOptions);
-    client.onNotification('heimdall/indexStatus', (status: IndexStatus) => showIndexStatus(status));
     client.onNotification('textDocument/inactiveRegions', (params: InactiveRegionsParams) =>
         handleInactiveRegions(params),
     );
@@ -642,6 +652,75 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             void vscode.window.showErrorMessage(message);
         }
     }));
+
+    context.subscriptions.push(vscode.commands.registerCommand(
+        'heimdall.renameConstant',
+        async (uri: unknown, position: unknown, newName: unknown) => {
+            const activeClient = client;
+            if (typeof uri !== 'string' || typeof newName !== 'string' ||
+                !position || typeof position !== 'object' || activeClient === undefined) {
+                return;
+            }
+
+            const location = position as { line: number; character: number };
+            const params = {
+                textDocument: { uri },
+                position: location,
+                newName,
+            };
+            let retryDelay = 250;
+            const maxAttempts = 90;
+            await vscode.window.withProgress(
+                {
+                    location: vscode.ProgressLocation.Notification,
+                    title: `Renaming constant to ${newName}`,
+                    cancellable: false,
+                },
+                async () => {
+                    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                        try {
+                            const result = await activeClient.sendRequest<any>(
+                                'textDocument/rename', params);
+                            if (!result) {
+                                throw new Error('Heimdall could not build the rename edit.');
+                            }
+
+                            const edit = await activeClient.protocol2CodeConverter.asWorkspaceEdit(result);
+                            if (!edit) {
+                                throw new Error('Heimdall could not build the rename edit.');
+                            }
+
+                            const applied = await vscode.workspace.applyEdit(edit);
+                            if (!applied) {
+                                void vscode.window.showErrorMessage(
+                                    `Heimdall could not apply the rename to ${newName}.`);
+                            }
+                            return;
+                        } catch (error) {
+                            const message = String(error);
+                            const lowerMessage = message.toLowerCase();
+                            const waitingForIndex = lowerMessage.includes('coverage') ||
+                                lowerMessage.includes('index') || lowerMessage.includes('skipped');
+                            if (!waitingForIndex) {
+                                void vscode.window.showErrorMessage(message);
+                                return;
+                            }
+
+                            if (attempt + 1 === maxAttempts) {
+                                void vscode.window.showWarningMessage(
+                                    'Heimdall could not confirm complete workspace coverage for this rename. ' +
+                                    'Wait for indexing to finish and try again.');
+                                return;
+                            }
+
+                            await new Promise(resolve => setTimeout(resolve, retryDelay));
+                            retryDelay = Math.min(retryDelay * 2, 2000);
+                        }
+                    }
+                },
+            );
+        },
+    ));
 
     context.subscriptions.push(vscode.commands.registerCommand('heimdall.initConfig', async () => {
         await runInitConfig(context);

@@ -145,10 +145,93 @@ namespace heimdall
 		const ParseReuse* reuse)
 	{
 		HEIMDALL_TRACE_SCOPE(Parse, "ParseTree::Build");
-		auto& tree             = *this;
-		tree.m_type_names      = options.type_names;
-		tree.m_macro_resolver  = options.macro_resolver;
-		tree.mPredefinedMacros = options.shared_macros;
+		auto& tree                          = *this;
+		tree.m_type_names                   = options.type_names;
+		tree.m_macro_resolver               = options.macro_resolver;
+		tree.mWarnDanglingElse              = options.warnDanglingElse;
+		tree.mErrorDanglingElse             = options.errorDanglingElse;
+		tree.mWarnParentheses               = options.warnParentheses;
+		tree.mErrorParentheses              = options.errorParentheses;
+		tree.mWarnLogicalNotParentheses     = options.warnLogicalNotParentheses;
+		tree.mErrorLogicalNotParentheses    = options.errorLogicalNotParentheses;
+		tree.mWarnLogicalOp                 = options.warnLogicalOp;
+		tree.mErrorLogicalOp                = options.errorLogicalOp;
+		tree.mWarnSwitchDefault             = options.warnSwitchDefault;
+		tree.mErrorSwitchDefault            = options.errorSwitchDefault;
+		tree.mWarnSwitch                    = options.warnSwitch;
+		tree.mWarnSwitchEnum                = options.warnSwitchEnum;
+		tree.mErrorSwitch                   = options.errorSwitch;
+		tree.mErrorSwitchEnum               = options.errorSwitchEnum;
+		tree.mWarnSwitchUnreachable         = options.warnSwitchUnreachable;
+		tree.mErrorSwitchUnreachable        = options.errorSwitchUnreachable;
+		tree.mWarnEmptyBody                 = options.warnEmptyBody;
+		tree.mErrorEmptyBody                = options.errorEmptyBody;
+		tree.mWarnMisleadingIndentation     = options.warnMisleadingIndentation;
+		tree.mErrorMisleadingIndentation    = options.errorMisleadingIndentation;
+		tree.mWarnImplicitFallthrough       = options.warnImplicitFallthrough;
+		tree.mErrorImplicitFallthrough      = options.errorImplicitFallthrough;
+		tree.mWarnUndef                     = options.warnUndef;
+		tree.mErrorUndef                    = options.errorUndef;
+		tree.mWarnUninitialized             = options.warnUninitialized;
+		tree.mErrorUninitialized            = options.errorUninitialized;
+		tree.mWarnInitSelf                  = options.warnInitSelf;
+		tree.mWarnAddress                   = options.warnAddress;
+		tree.mErrorAddress                  = options.errorAddress;
+		tree.mWarnUnusedVariable            = options.warnUnusedVariable;
+		tree.mErrorUnusedVariable           = options.errorUnusedVariable;
+		tree.mWarnCharSubscripts            = options.warnCharSubscripts;
+		tree.mErrorCharSubscripts           = options.errorCharSubscripts;
+		tree.mWarnSignCompare               = options.warnSignCompare;
+		tree.mErrorSignCompare              = options.errorSignCompare;
+		tree.mWarnIntInBoolContext          = options.warnIntInBoolContext;
+		tree.mErrorIntInBoolContext         = options.errorIntInBoolContext;
+		tree.mWarnUnusedValue               = options.warnUnusedValue;
+		tree.mErrorUnusedValue              = options.errorUnusedValue;
+		tree.mWarnUnusedButSetVariableLevel = options.warnUnusedButSetVariableLevel;
+		tree.mErrorUnusedButSetVariable     = options.errorUnusedButSetVariable;
+		tree.mWarnUnusedFunction            = options.warnUnusedFunction;
+		tree.mErrorUnusedFunction           = options.errorUnusedFunction;
+		tree.mWarnUnusedLocalTypedefs       = options.warnUnusedLocalTypedefs;
+		tree.mErrorUnusedLocalTypedefs      = options.errorUnusedLocalTypedefs;
+		tree.mWarnUnusedParameter           = options.warnUnusedParameter;
+		tree.mErrorUnusedParameter          = options.errorUnusedParameter;
+		tree.mWarnUnusedLabel               = options.warnUnusedLabel;
+		tree.mErrorUnusedLabel              = options.errorUnusedLabel;
+		tree.mWarnMultichar                 = options.warnMultichar;
+		tree.mErrorMultichar                = options.errorMultichar;
+		tree.mWarnComment                   = options.warnComment;
+		tree.mErrorComment                  = options.errorComment;
+		tree.mWarnTrigraphs                 = options.warnTrigraphs;
+		tree.mErrorTrigraphs                = options.errorTrigraphs;
+		tree.mWarnSizeofPointerDiv          = options.warnSizeofPointerDiv;
+		tree.mErrorSizeofPointerDiv         = options.errorSizeofPointerDiv;
+		tree.mWarnSizeofArrayDiv            = options.warnSizeofArrayDiv;
+		tree.mErrorSizeofArrayDiv           = options.errorSizeofArrayDiv;
+		tree.mWarnMemsetTransposedArgs      = options.warnMemsetTransposedArgs;
+		tree.mErrorMemsetTransposedArgs     = options.errorMemsetTransposedArgs;
+		tree.mWarnMemsetEltSize             = options.warnMemsetEltSize;
+		tree.mErrorMemsetEltSize            = options.errorMemsetEltSize;
+		tree.mWarnSizeofPointerMemaccess    = options.warnSizeofPointerMemaccess;
+		tree.mErrorSizeofPointerMemaccess   = options.errorSizeofPointerMemaccess;
+		tree.mWarnSizeofArrayArgument       = options.warnSizeofArrayArgument;
+		tree.mErrorSizeofArrayArgument      = options.errorSizeofArrayArgument;
+		tree.mWarnArrayCompare              = options.warnArrayCompare;
+		tree.mErrorArrayCompare             = options.errorArrayCompare;
+		tree.mWarnXorUsedAsPow              = options.warnXorUsedAsPow;
+		tree.mErrorXorUsedAsPow             = options.errorXorUsedAsPow;
+		tree.mWarnBoolOperation             = options.warnBoolOperation;
+		tree.mErrorBoolOperation            = options.errorBoolOperation;
+		tree.mWarnPessimizingMove           = options.warnPessimizingMove;
+		tree.mErrorPessimizingMove          = options.errorPessimizingMove;
+		tree.mWarnRedundantMove             = options.warnRedundantMove;
+		tree.mErrorRedundantMove            = options.errorRedundantMove;
+		tree.mWarnShiftCountNegative        = options.warnShiftCountNegative;
+		tree.mErrorShiftCountNegative       = options.errorShiftCountNegative;
+		tree.mWarnShiftCountOverflow        = options.warnShiftCountOverflow;
+		tree.mErrorShiftCountOverflow       = options.errorShiftCountOverflow;
+		tree.mWarnShiftNegativeValue        = options.warnShiftNegativeValue;
+		tree.mErrorShiftNegativeValue       = options.errorShiftNegativeValue;
+		tree.mPredefinedMacros              = options.shared_macros;
 		if (!tree.mPredefinedMacros && !options.predefined_macros.empty())
 		{
 			tree.mPredefinedMacros = std::make_shared<const Preprocessor::MacroMap>(options.predefined_macros);
@@ -170,12 +253,14 @@ namespace heimdall
 
 		const auto preprocessingStart = ParseClock::now();
 		PreprocessorResult preprocessing;
-		if (options.macro_resolver && options.macro_resolver->Preprocessing() != nullptr)
+		if (!options.warnUndef && options.macro_resolver &&
+			options.macro_resolver->Preprocessing() != nullptr)
 		{
 			// Conditions were evaluated with the macros of the whole translation unit.
 			preprocessing = *options.macro_resolver->Preprocessing();
 		}
-		else if (reuse != nullptr && reuse->previous && reuse->directivesUnchanged && !reuse->previous->Cancelled())
+		else if (!options.warnUndef && reuse != nullptr && reuse->previous &&
+			reuse->directivesUnchanged && !reuse->previous->Cancelled())
 		{
 			preprocessing     = reuse->previous->mPreprocessing;
 			const auto oldEnd = reuse->offset + reuse->old_length;
@@ -226,7 +311,8 @@ namespace heimdall
 		}
 		else
 		{
-			preprocessing = Preprocessor(options.Macros()).Process(tree.m_source, false, stop);
+			preprocessing = Preprocessor(options.Macros()).Process(
+				tree.m_source, false, stop, options.warnUndef);
 		}
 
 		mMetrics.preprocessingNs =
@@ -304,7 +390,7 @@ namespace heimdall
 			mPreprocessing.diagnostics.capacity() * sizeof(PreprocessorDiagnostic);
 		for (const auto& diagnostic : mPreprocessing.diagnostics)
 		{
-			bytes += diagnostic.message.capacity();
+			bytes += diagnostic.message.capacity() + diagnostic.code.capacity();
 		}
 
 		for (const auto& [name, replacement] : mPreprocessing.local_macros)

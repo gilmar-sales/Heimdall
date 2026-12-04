@@ -1,0 +1,57 @@
+id = "gilmar-sales.heimdall"
+name = "Heimdall - C++ Lint and Format"
+version = "0.16.0"
+description = "C++ diagnostics, formatting, and heimdall-lsp integration powered by Heimdall."
+authors = ["Gilmar Sales"]
+homepage = "https://github.com/gilmar-sales/Heimdall"
+license = "MIT"
+change-notes = "0.16.0 — Initial OpenIDEA extension: Heimdall formatter provider, heimdall-lsp project configurator, .heimdall.json initializer, and on-demand/on-save CLI linting."
+categories = ["linters", "languages"]
+engines.openidea = "^1.4"
+wasm = "dist/plugin.wasm"
+activation = [
+    "on-language:c",
+    "on-language:cpp",
+    "on-language:objective-c",
+    "on-language:objective-cpp",
+    "on-command:*",
+]
+
+[capabilities]
+required = ["project.read", "process:heimdall"]
+optional = ["project.write", "events"]
+
+[[contributes.providers]]
+kinds = ["formatting"]
+languages = ["c", "cpp", "objective-c", "objective-cpp"]
+
+[[contributes.commands]]
+id = "configure-lsp"
+title = "Heimdall: Use heimdall-lsp in This Project"
+category = "Heimdall"
+
+[[contributes.commands]]
+id = "init-config"
+title = "Heimdall: Initialize Config File (.heimdall.json)"
+category = "Heimdall"
+
+[[contributes.commands]]
+id = "lint-file"
+title = "Heimdall: Lint Current File"
+category = "Heimdall"
+
+[[contributes.menus]]
+menu = "tools"
+command = "configure-lsp"
+
+[[contributes.menus]]
+menu = "tools"
+command = "init-config"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "lint-file"
+
+[contributes.settings]
+title = "Heimdall"
+schema = "settings.schema.json"

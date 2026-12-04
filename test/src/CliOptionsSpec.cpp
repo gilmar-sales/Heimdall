@@ -108,3 +108,28 @@ TEST(CliOptionsSpec, FixUnsafeIsRejectedOutsideLintAndWithJson)
     heimdall::cli::Options json {};
     EXPECT_FALSE(ParseArgs({"lint", "--json", "--fix-unsafe", "a.cpp"}, json));
 }
+
+TEST(CliOptionsSpec, ParsesFormatStdinAndAssumeFilename)
+{
+    heimdall::cli::Options options {};
+    EXPECT_TRUE(ParseArgs({"format", "--stdin", "--assume-filename", "src/main.cpp"}, options));
+    EXPECT_EQ(options.command, heimdall::cli::Command::Format);
+    EXPECT_TRUE(options.stdinInput);
+    EXPECT_EQ(options.assumeFilename, std::filesystem::path("src/main.cpp"));
+    EXPECT_TRUE(options.inputs.empty());
+}
+
+TEST(CliOptionsSpec, RejectsInvalidStdinCombinations)
+{
+    heimdall::cli::Options lintStdin {};
+    EXPECT_FALSE(ParseArgs({"lint", "--stdin"}, lintStdin));
+
+    heimdall::cli::Options withInput {};
+    EXPECT_FALSE(ParseArgs({"format", "--stdin", "a.cpp"}, withInput));
+
+    heimdall::cli::Options withWrite {};
+    EXPECT_FALSE(ParseArgs({"format", "--stdin", "--write"}, withWrite));
+
+    heimdall::cli::Options assumeWithoutStdin {};
+    EXPECT_FALSE(ParseArgs({"format", "--assume-filename", "a.cpp", "a.cpp"}, assumeWithoutStdin));
+}

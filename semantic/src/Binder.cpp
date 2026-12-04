@@ -49,6 +49,7 @@ namespace heimdall
 			case GrammarKind::NamespaceDefinition:
 			case GrammarKind::TemplateDeclaration:
 			case GrammarKind::RecordDefinition:
+			case GrammarKind::FunctionDeclaration:
 			case GrammarKind::FunctionDefinition:
 			case GrammarKind::CompoundStatement:
 			case GrammarKind::LoopStatement:
@@ -685,6 +686,13 @@ namespace heimdall
 			return CreateRecord(node, parent);
 		case GrammarKind::FunctionDefinition:
 			return CreateFunction(node, parent);
+		case GrammarKind::FunctionDeclaration:
+			if (!IsInitializedVariable(node))
+			{
+				return CreateFunction(node, parent);
+			}
+
+			return AddScope(parent, ScopeKind::Block, kNone, node);
 		case GrammarKind::LambdaExpression:
 			return AddScope(parent, ScopeKind::Function, kNone, node);
 		default:
@@ -1447,7 +1455,7 @@ namespace heimdall
 
 	void BinderImpl::DeclareParameter(std::uint32_t node)
 	{
-		// Only parameters of a definition are visible (in the function's scope).
+		// Parameters belong to the function scope for declarations and definitions.
 		std::uint32_t current = m_tree.NodesSoA().Parent(node);
 		for (std::size_t steps = 0; steps < 8 && current < m_tree.NodesSoA().size(); ++steps)
 		{
@@ -1474,7 +1482,8 @@ namespace heimdall
 				return;
 			}
 
-			if (kind != GrammarKind::FunctionDefinition && kind != GrammarKind::LambdaExpression)
+			if (kind != GrammarKind::FunctionDefinition &&
+				kind != GrammarKind::FunctionDeclaration && kind != GrammarKind::LambdaExpression)
 			{
 				return;
 			}

@@ -253,3 +253,54 @@ TEST(ReturnValidationSpec, IgnoresDeclarationsInactiveCodeAndUnknownConversions)
     EXPECT_TRUE(AnalyzeReturns("int f() { return Unknown(); }").empty());
     EXPECT_TRUE(AnalyzeReturns("int f() {").empty());
 }
+
+TEST(ReturnValidationSpec, GccReturnTypeWarningFollowsCompilerOptions)
+{
+    const std::string source = "int f() {}\n";
+    const auto analyze = [](std::string_view input, const std::vector<std::string>& arguments)
+    {
+        heimdall::ParserOptions parserOptions;
+        parserOptions.ApplyGccWarningOptions(arguments);
+        auto tree = std::make_shared<const heimdall::ParseTree>(
+            heimdall::ParseTree::Parse(input, parserOptions));
+        const heimdall::AnalysisContext context(
+            heimdall::AnalysisSnapshot::FromSyntax(std::move(tree), parserOptions, "return.cpp"),
+            0);
+        return heimdall::AnalysisFeatures::Diagnostics(
+            context, heimdall::RuleEngine {}, true);
+    };
+    const auto findMissingReturn = [](const std::vector<heimdall::Diagnostic>& diagnostics)
+    {
+        return std::find_if(diagnostics.begin(), diagnostics.end(),[](const auto& diagnostic)
+            {
+                return diagnostic.code == "cpp/missing-return";
+            });
+    };
+
+    const auto warning = analyze(source, {});
+    const auto warningDiagnostic = findMissingReturn(warning);
+
+    ASSERT_NE(warningDiagnostic, warning.end());
+    EXPECT_EQ(warningDiagnostic->severity, heimdall::Severity::Warning);
+    EXPECT_EQ(warningDiagnostic->message,
+              "no return statement in function returning non-void [-Wreturn-type]");
+
+    const auto error = analyze(source, {"-Werror=return-type"});
+    const auto errorDiagnostic = findMissingReturn(error);
+
+    ASSERT_NE(errorDiagnostic, error.end());
+    EXPECT_EQ(errorDiagnostic->severity, heimdall::Severity::Error);
+    EXPECT_EQ(errorDiagnostic->message,
+              "no return statement in function returning non-void [-Werror=return-type]");
+
+    const auto disabled = analyze(source, {"-Wno-return-type"});
+
+    EXPECT_EQ(findMissingReturn(disabled), disabled.end());
+
+    const auto partial = analyze("int f(bool c) { if (c) return 1; }", {"-Wreturn-type"});
+    const auto partialDiagnostic = findMissingReturn(partial);
+
+    ASSERT_NE(partialDiagnostic, partial.end());
+    EXPECT_EQ(partialDiagnostic->message,
+              "control reaches end of non-void function [-Wreturn-type]");
+}

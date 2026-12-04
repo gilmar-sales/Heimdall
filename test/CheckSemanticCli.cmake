@@ -10,6 +10,6 @@ if (NOT result EQUAL 1)
   message(FATAL_ERROR "expected heimdall check to exit 1; got ${result}\nstdout:\n${output}\nstderr:\n${error}")
 endif ()
 
-if (NOT output MATCHES "semantic/no-unused-local: local variable 'definitely_unused' is never used")
+if (NOT output MATCHES "semantic/no-unused-local: unused variable 'definitely_unused'")
   message(FATAL_ERROR "expected semantic/no-unused-local diagnostic\nstdout:\n${output}\nstderr:\n${error}")
 endif ()

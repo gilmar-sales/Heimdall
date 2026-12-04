@@ -132,7 +132,7 @@ namespace heimdall
 			explicit Adapter(Arena& arena) noexcept: m_arena(arena) {}
 
 		private:
-			void* do_allocate(std::size_t bytes, std::size_t alignment) override
+			[[nodiscard]] void* do_allocate(std::size_t bytes, std::size_t alignment) override
 			{
 				return m_arena.Allocate(bytes, alignment);
 			}

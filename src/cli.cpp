@@ -1,8 +1,14 @@
 #include <cstdint>
 #include <filesystem>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <vector>
+
+#if defined(_WIN32)
+	#include <fcntl.h>
+	#include <io.h>
+#endif
 
 #include <Heimdall/CompileDatabase.hpp>
 #include <Heimdall/Profiling.hpp>
@@ -39,7 +45,7 @@ int main(int argc, char**argv)
 			"[--json|--fix|--fix-unsafe|--write|--check] [--std <c++20|c++23|c++26>] "
 			"[--compile-commands <path>] [--config <path>] <files-or-directories-or-globs...>\n";
 		std::cerr << "       heimdall format [--pointer-alignment <left|right>] "
-			"[--reference-alignment <left|right>] [--write|--check] <files...>\n";
+			"[--reference-alignment <left|right>] [--write|--check] [--stdin [--assume-filename <path>]] <files...>\n";
 		std::cerr << "       heimdall init [directory] [--force]\n";
 		std::cerr
 		<< "       globs support '*', '**', '?' and '[...]': e.g. src/**/*.cpp, src/**.cpp\n";
@@ -112,6 +118,30 @@ int main(int argc, char**argv)
 			{
 				options.format_options.reference_alignment = options.reference_alignment;
 			}
+		}
+
+		if (options.stdinInput)
+		{
+#if defined(_WIN32)
+			_setmode(_fileno(stdin), _O_BINARY);
+			_setmode(_fileno(stdout), _O_BINARY);
+#endif
+			const std::string source(
+				(std::istreambuf_iterator<char>(std::cin)),
+				std::istreambuf_iterator<char>());
+			const std::filesystem::path assumePath = options.assumeFilename.empty()
+			? std::filesystem::current_path() / "stdin.cpp"
+			: options.assumeFilename;
+			std::string formatted;
+			std::string error;
+			if (!heimdall::cli::FormatSource(source, assumePath, options, nullptr, formatted, error))
+			{
+				std::cerr << error << '\n';
+				return kExitUsageError;
+			}
+
+			std::cout.write(formatted.data(), static_cast<std::streamsize>(formatted.size()));
+			return 0;
 		}
 	}
 

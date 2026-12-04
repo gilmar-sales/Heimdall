@@ -28,6 +28,28 @@ namespace heimdall::index
 			return slash == std::string_view::npos ? path : path.substr(slash + 1);
 		}
 
+		bool PathLess(std::string_view left, std::string_view right) noexcept
+		{
+#if defined(_WIN32)
+			const std::size_t common = std::min(left.size(), right.size());
+			for (std::size_t i = 0; i < common; ++i)
+			{
+				const auto left_character  = static_cast<unsigned char>(left[i]);
+				const auto right_character = static_cast<unsigned char>(right[i]);
+				const char left_lower      = static_cast<char>(std::tolower(left_character));
+				const char right_lower     = static_cast<char>(std::tolower(right_character));
+				if (left_lower != right_lower)
+				{
+					return left_lower < right_lower;
+				}
+			}
+
+			return left.size() < right.size();
+#else
+			return left < right;
+#endif
+		}
+
 		// 0 = no match; higher is better.
 		int Score(std::string_view name, std::string_view query)
 		{
@@ -165,7 +187,7 @@ namespace heimdall::index
 		std::ranges::sort(self.mByPath,
 			[&](std::uint32_t a, std::uint32_t b)
 			{
-				return self.mShards[a]->Path() < self.mShards[b]->Path();
+				return PathLess(self.mShards[a]->Path(), self.mShards[b]->Path());
 			});
 
 		std::unordered_map<std::string_view, std::vector<std::uint32_t>> byFileName;
@@ -271,12 +293,13 @@ namespace heimdall::index
 
 	std::uint32_t IndexSnapshot::ShardFor(std::string_view path) const noexcept
 	{
-		const auto found = std::ranges::lower_bound(mByPath, path, {},
-			[&](std::uint32_t shard)->std::string_view
+		const auto found = std::lower_bound(mByPath.begin(), mByPath.end(), path,
+			[&](std::uint32_t shard, std::string_view wanted)
 			{
-				return mShards[shard]->Path();
-		});
-		return found != mByPath.end() && mShards[*found]->Path() == path ? *found : kInvalid;
+				return PathLess(mShards[shard]->Path(), wanted);
+			});
+		return found != mByPath.end() && !PathLess(mShards[*found]->Path(), path) &&
+			!PathLess(path, mShards[*found]->Path()) ? *found : kInvalid;
 	}
 
 	SymbolRef IndexSnapshot::SymbolAt(std::uint32_t shard, std::uint32_t offset) const noexcept

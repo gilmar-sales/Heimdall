@@ -52,6 +52,36 @@ namespace heimdall
 			return static_cast<std::uint32_t>(static_cast<std::int64_t>(offset) + shift);
 		}
 
+		bool UnresolvedOccurrenceTargetsFamily(
+			const idx::IndexSnapshot& snapshot,
+			std::uint32_t shard,
+			std::uint32_t offset,
+			const std::vector<idx::SymbolHash>& family)
+		{
+			if (shard >= snapshot.Shards().size())
+			{
+				return false;
+			}
+
+			const auto& occurrences = snapshot.Shards()[shard]->Occurrences();
+			const auto occurrence   = snapshot.Shards()[shard]->OccurrenceAt(offset);
+			if (occurrence == idx::kInvalid || occurrences.offset[occurrence] != offset ||
+				occurrences.role[occurrence] != idx::Role::Reference ||
+				(occurrences.flags[occurrence] & idx::kOccurrenceMember) != 0)
+			{
+				return false;
+			}
+
+			std::set<idx::SymbolHash> hashes;
+			for (const auto candidate : snapshot.Candidates(shard, offset))
+			{
+				hashes.insert(snapshot.HashOf(candidate));
+			}
+
+			return hashes.size() == 1 &&
+				std::ranges::find(family, *hashes.begin()) != family.end();
+		}
+
 		bool IsIdentifierChar(char c)
 		{
 			return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
@@ -130,6 +160,51 @@ namespace heimdall
 					(document ? std::to_string(LineOf(*document->text, offset)) : "?");
 			}
 		};
+
+		std::expected<void, RefactoringError> VerifyExactIncludeCoverage(
+			const idx::IndexSnapshot& snapshot,
+			const idx::FileShard& file,
+			const IndexRenameContext& context)
+		{
+			if (!context.requireExactIncludes)
+			{
+				return {};
+			}
+
+			if (!file.ExactIncludes())
+			{
+				return Fail(RefactoringErrorCode::IncompleteAnalysis,
+					"Rename cannot prove references in " + file.Path() +
+					" because include resolution is incomplete there. Resolve its includes, "
+					"wait for indexing to finish, and try again.");
+			}
+
+			for (const auto target : file.IncludeTargets())
+			{
+				if (target == idx::kInvalid)
+				{
+					return Fail(RefactoringErrorCode::IncompleteAnalysis,
+						"Rename cannot verify an include in " + file.Path() +
+						". Resolve the include and try again.");
+				}
+
+				const std::string targetPath(file.Strings().Text(target));
+				if (context.editable && !context.editable(targetPath))
+				{
+					continue;
+				}
+
+				if (snapshot.ShardFor(targetPath) == idx::kInvalid)
+				{
+					return Fail(RefactoringErrorCode::IncompleteAnalysis,
+						"Rename is blocked because the included project header " + targetPath +
+						" is missing from the workspace index (included from " + file.Path() +
+						"). Wait for indexing to finish or refresh the workspace index, then try again.");
+				}
+			}
+
+			return {};
+		}
 
 		RefactoringError Cancelled();
 
@@ -253,6 +328,15 @@ namespace heimdall
 				if (!hasOld && text.find(newName) == std::string_view::npos)
 				{
 					continue;
+				}
+
+				if (hasOld)
+				{
+					const auto exact = VerifyExactIncludeCoverage(snapshot, file, context);
+					if (!exact)
+					{
+						return std::unexpected(exact.error());
+					}
 				}
 
 				if (!file.SyntaxComplete() && hasOld)
@@ -724,45 +808,6 @@ namespace heimdall
 				context.coverageIssue);
 		}
 
-		if (context.requireExactIncludes)
-		{
-			for (const auto& file : snapshot.Shards())
-			{
-				if (context.editable && !context.editable(file->Path()))
-				{
-					continue;
-				}
-
-				if (!file->ExactIncludes())
-				{
-					return Fail(RefactoringErrorCode::IncompleteAnalysis,
-						"Include resolution is incomplete: " + file->Path());
-				}
-
-				for (const auto target : file->IncludeTargets())
-				{
-					if (target == idx::kInvalid)
-					{
-						return Fail(RefactoringErrorCode::IncompleteAnalysis,
-							"An include in " + file->Path() + " could not be resolved");
-					}
-
-					const std::string targetPath(file->Strings().Text(target));
-					if (context.editable && !context.editable(targetPath))
-					{
-						continue;
-					}
-
-					if (snapshot.ShardFor(targetPath) == idx::kInvalid)
-					{
-						return Fail(RefactoringErrorCode::IncompleteAnalysis,
-							"An included dependency is not indexed: " + targetPath +
-							" (included from " + file->Path() + ")");
-					}
-				}
-			}
-		}
-
 		const auto origin   = snapshot.ShardFor(path);
 		const auto* current = origin == idx::kInvalid ? nullptr : run.Document(std::string(path));
 		if (current == nullptr)
@@ -981,7 +1026,9 @@ namespace heimdall
 		{
 			for (const auto& use : snapshot.References(member))
 			{
-				if (use.resolution != idx::Resolution::Resolved)
+				if (use.resolution != idx::Resolution::Resolved &&
+					!UnresolvedOccurrenceTargetsFamily(
+					snapshot, use.shard, use.offset, prepared->family))
 				{
 					return Fail(RefactoringErrorCode::IncompleteAnalysis,
 						"A use of this symbol is not resolved to a single declaration: " +
@@ -1053,8 +1100,16 @@ namespace heimdall
 				return std::unexpected(Cancelled());
 			}
 
-			const auto& file = *snapshot.Shards()[shardIndex];
-			const auto& occ  = file.Occurrences();
+			const auto& file     = *snapshot.Shards()[shardIndex];
+			const auto& occ      = file.Occurrences();
+			const auto* document = run.Document(file.Path());
+			if (document == nullptr)
+			{
+				return Fail(RefactoringErrorCode::IncompleteAnalysis,
+					"Document is not available: " + file.Path());
+			}
+
+			bool hasOldSpelling = false;
 			for (std::uint32_t i = 0; i < occ.Size(); ++i)
 			{
 				if (file.Strings().Text(occ.name[i]) != oldName)
@@ -1062,7 +1117,11 @@ namespace heimdall
 					continue;
 				}
 
-				if (snapshot.Resolved(shardIndex).state[i] != idx::Resolution::Resolved)
+				hasOldSpelling = true;
+
+				if (snapshot.Resolved(shardIndex).state[i] != idx::Resolution::Resolved &&
+					!UnresolvedOccurrenceTargetsFamily(
+					snapshot, shardIndex, occ.offset[i], prepared->family))
 				{
 					return Fail(RefactoringErrorCode::IncompleteAnalysis,
 						"An occurrence of the same spelling is not resolved, so it may refer to "
@@ -1070,11 +1129,13 @@ namespace heimdall
 				}
 			}
 
-			const auto* document = run.Document(file.Path());
-			if (document == nullptr)
+			if (hasOldSpelling)
 			{
-				return Fail(RefactoringErrorCode::IncompleteAnalysis,
-					"Document is not available: " + file.Path());
+				const auto exact = VerifyExactIncludeCoverage(snapshot, file, context);
+				if (!exact)
+				{
+					return std::unexpected(exact.error());
+				}
 			}
 
 			if (!file.SyntaxComplete())

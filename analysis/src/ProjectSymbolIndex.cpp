@@ -618,11 +618,17 @@ namespace heimdall
 				}
 			}
 
+			std::unordered_map<NodeId, SymbolId> function_by_node;
 			for (SymbolId symbol = 0; symbol < symbols.Size(); ++symbol)
 			{
 				if (stop.stop_requested())
 				{
 					return std::unexpected(SymbolIndexError::Cancelled);
+				}
+
+				if (symbols.kind[symbol] == SymbolKind::Function)
+				{
+					function_by_node.emplace(symbols.decl_node[symbol], symbol);
 				}
 
 				const auto token = symbols.decl_token[symbol];
@@ -634,8 +640,22 @@ namespace heimdall
 
 				const auto scope = QualifiedScope(model, symbols.scope[symbol]);
 				IndexedEntity entity;
-				entity.qualified_name =
-					scope.text + std::string(model.Names().Text(symbols.name[symbol]));
+				entity.qualified_name = scope.text;
+				if (symbols.kind[symbol] == SymbolKind::Parameter &&
+					symbols.scope[symbol] < model.Scopes().Size() &&
+					model.Scopes().kind[symbols.scope[symbol]] == ScopeKind::Function &&
+					model.Scopes().owner[symbols.scope[symbol]] == kNone)
+				{
+					if (const auto found = function_by_node.find(
+						model.Scopes().node[symbols.scope[symbol]]);
+						found != function_by_node.end())
+					{
+						entity.qualified_name += model.Names().Text(symbols.name[found->second]);
+						entity.qualified_name += "::";
+					}
+				}
+
+				entity.qualified_name += model.Names().Text(symbols.name[symbol]);
 				entity.kind          = symbols.kind[symbol];
 				entity.configuration = result.m_units[unit].configuration;
 				entity.type          = current.types->Spell(current.types->SymbolType(symbol));

@@ -190,6 +190,80 @@ namespace
             "}\n");
     }
 
+    TEST(RenameSpec, RenamesConstructorDeclarationParameter)
+    {
+        const std::string source =
+            "class InternPool { public: explicit InternPool(std::pmr::memory_resource* resource); };";
+        Fixture fixture(source);
+
+        const auto offset = source.find("* resource") + std::string_view("* ").size();
+        const auto plan = RefactoringService::RenameLocal(
+            fixture.Snapshot(), fixture.id, offset, "memoryResource");
+
+        ASSERT_TRUE(plan) << plan.error().message;
+        const auto preview = PreviewRefactoring(fixture.Snapshot(), *plan);
+        ASSERT_TRUE(preview);
+        EXPECT_EQ(preview->front().source,
+                  "class InternPool { public: explicit InternPool(std::pmr::memory_resource* "
+            "memoryResource); };");
+    }
+
+    TEST(RenameSpec, RenamesMethodDeclarationParameter)
+    {
+        Fixture fixture("class InternPool { public: void Reserve(int capacity); };");
+
+        const auto plan = fixture.Rename("capacity", "newCapacity");
+
+        ASSERT_TRUE(plan) << plan.error().message;
+        const auto preview = PreviewRefactoring(fixture.Snapshot(), *plan);
+        ASSERT_TRUE(preview);
+        EXPECT_EQ(preview->front().source,
+                  "class InternPool { public: void Reserve(int newCapacity); };");
+    }
+
+    TEST(RenameSpec, RenamesMethodDeclarationParameterInItsImplementation)
+    {
+        Fixture fixture(
+            "class InternPool { public: void Reserve(int declaredCapacity); };\n"
+            "void InternPool::Reserve(int implementationCapacity) { "
+            "(void)implementationCapacity; }\n");
+
+        const auto plan = fixture.Rename("declaredCapacity", "capacity");
+
+        ASSERT_TRUE(plan) << plan.error().message;
+        const auto preview = PreviewRefactoring(fixture.Snapshot(), *plan);
+        ASSERT_TRUE(preview);
+        EXPECT_EQ(preview->front().source,
+                  "class InternPool { public: void Reserve(int capacity); };\n"
+            "void InternPool::Reserve(int capacity) { (void)capacity; }\n");
+    }
+
+    TEST(RenameSpec, RenamesHeaderParameterInSourceImplementation)
+    {
+        CrossFile project(
+            "class InternPool { public: void Reserve(int declaredCapacity); };\n",
+            "#include \"add.hpp\"\n"
+            "void InternPool::Reserve(int implementationCapacity) { "
+            "(void)implementationCapacity; }\n",
+            "#include \"add.hpp\"\n"
+            "void use(InternPool& pool) { pool.Reserve(1); }\n");
+        ASSERT_TRUE(project.Ready());
+
+        auto snapshot = project.workspace.Snapshot();
+        const auto headerSource = snapshot.Source(*project.header);
+        const auto offset = headerSource->find("declaredCapacity");
+        const auto plan = RefactoringService::RenameLocal(
+            snapshot, *project.header, offset, "capacity");
+
+        ASSERT_TRUE(plan) << plan.error().message;
+        ASSERT_EQ(plan->documents.size(), 2u);
+        const auto preview = PreviewRefactoring(snapshot, *plan);
+        ASSERT_TRUE(preview);
+        EXPECT_NE(preview->at(0).source.find("Reserve(int capacity)"), std::string::npos);
+        EXPECT_NE(preview->at(1).source.find("Reserve(int capacity)"), std::string::npos);
+        EXPECT_NE(preview->at(1).source.find("(void)capacity"), std::string::npos);
+    }
+
     TEST(RenameSpec, RejectsCollisionsAndInvalidNames)
     {
         Fixture f("int global; int f(int input) { int other = input; return other; }");
@@ -1228,7 +1302,7 @@ namespace
         }
 
         const auto root = std::filesystem::path(HEIMDALL_SOURCE_DIR);
-        const auto path = root / "src/cli.cpp";
+        const auto path = root / "src/Reporting.cpp";
         std::ifstream input(path, std::ios::binary);
         const std::string source
         {
@@ -1253,7 +1327,7 @@ namespace
         const auto plan = RefactoringService::RenameLocal(
             snapshot, *document, source.find("kExitUsageError"), "kUsageErrorExitCode");
         ASSERT_TRUE(plan) << plan.error().message;
-        EXPECT_EQ(plan->documents.front().edits.size(), 8u);
+        EXPECT_EQ(plan->documents.front().edits.size(), 2u);
         const auto preview = PreviewRefactoring(snapshot, *plan);
         ASSERT_TRUE(preview);
         EXPECT_EQ(preview->front().source.find("kExitUsageError"), std::string::npos);

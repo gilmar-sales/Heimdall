@@ -1739,7 +1739,8 @@ namespace heimdall::lsp
 		std::vector<heimdall::SemanticDiagnostic> semantic_diagnostics;
 		if (mEnableSemantic.load(std::memory_order_relaxed) && command != nullptr)
 		{
-			semantic_diagnostics = heimdall::SemanticAnalyzer().AnalyzeUnusedLocals(*tree, command);
+			semantic_diagnostics = heimdall::SemanticAnalyzer().AnalyzeGccUnusedVariableWarnings(
+				*tree, command, ParserOptionsFor(command));
 			if (!IsCurrentVersion(uri, version))
 			{
 				return;
@@ -1815,7 +1816,9 @@ namespace heimdall::lsp
 			AppendPosition(start, message);
 			message += ",\"end\":";
 			AppendPosition(end, message);
-			message += "},\"severity\":2,\"code\":";
+			message += diagnostic.severity == heimdall::GrammarDiagnosticSeverity::Error
+			? "},\"severity\":1,\"code\":"
+			: "},\"severity\":2,\"code\":";
 			QuoteJson(diagnostic.code, message);
 			message += ",\"source\":\"heimdall\",\"message\":";
 			QuoteJson(diagnostic.message, message);
@@ -1860,8 +1863,11 @@ namespace heimdall::lsp
 			AppendPosition(start, message);
 			message += ",\"end\":";
 			AppendPosition(start, message);
-			message += "},\"severity\":1,\"code\":\"syntax/"
-				"parse-error\",\"source\":\"heimdall\",\"message\":";
+			message += diagnostic.severity == heimdall::GrammarDiagnosticSeverity::Error
+			? "},\"severity\":1,\"code\":"
+			: "},\"severity\":2,\"code\":";
+			QuoteJson(diagnostic.code, message);
+			message += ",\"source\":\"heimdall\",\"message\":";
 			QuoteJson(diagnostic.message, message);
 			message += '}';
 		}
@@ -2496,7 +2502,8 @@ namespace heimdall::lsp
 		std::vector<heimdall::SemanticDiagnostic> semantic;
 		if (mEnableSemantic.load(std::memory_order_relaxed) && command != nullptr)
 		{
-			semantic = heimdall::SemanticAnalyzer().AnalyzeUnusedLocals(*tree, command);
+			semantic = heimdall::SemanticAnalyzer().AnalyzeGccUnusedVariableWarnings(
+				*tree, command, ParserOptionsFor(command));
 		}
 
 		LineIndex lines;
@@ -2533,12 +2540,16 @@ namespace heimdall::lsp
 
 		for (const auto& diagnostic : semantic)
 		{
-			append(diagnostic.offset, diagnostic.length, 2, diagnostic.code, diagnostic.message);
+			append(diagnostic.offset, diagnostic.length,
+				diagnostic.severity == heimdall::GrammarDiagnosticSeverity::Error ? 1 : 2,
+				diagnostic.code, diagnostic.message);
 		}
 
 		for (const auto& diagnostic : tree->Diagnostics())
 		{
-			append(diagnostic.offset, 0, 1, "syntax/parse-error", diagnostic.message);
+			append(diagnostic.offset, 0,
+				diagnostic.severity == heimdall::GrammarDiagnosticSeverity::Error ? 1 : 2,
+				diagnostic.code, diagnostic.message);
 		}
 
 		message += "]}}";
@@ -2921,12 +2932,13 @@ namespace heimdall::lsp
 		result.requireExactIncludes = true;
 		result.editable = [root](const std::string& path)
 		{
-			if (root.empty() ||!IsUnderRoot(std::filesystem::path(path), root))
+			const std::filesystem::path file(path);
+			if (root.empty() ||!IsUnderRoot(file, root) || IsDependencySource(root, file))
 			{
 				return false;
 			}
 
-			const auto relative = std::filesystem::path(path).lexically_relative(root);
+			const auto relative = file.lexically_relative(root);
 			return std::ranges::none_of(relative.parent_path(),[](const std::filesystem::path& part)
 				{
 					return IsSkippedDirectory(part.string());
@@ -3989,6 +4001,28 @@ namespace heimdall::lsp
 				continue;
 			}
 
+			if (diagnostic.code == "cpp/constant-naming")
+			{
+				if (!first)
+				{
+					response += ',';
+				}
+
+				first               = false;
+				const auto position = lines->ToPosition(diagnostic.fix.offset);
+				response += "{\"title\":";
+				QuoteJson(diagnostic.fix_title, response);
+				response += ",\"kind\":\"quickfix\",\"command\":{\"title\":";
+				QuoteJson(diagnostic.fix_title, response);
+				response += ",\"command\":\"heimdall.renameConstant\",\"arguments\":[";
+				QuoteJson(uri_string, response);
+				response += ",{\"line\":" + std::to_string(position.line) +
+					",\"character\":" + std::to_string(position.character) + "},";
+				QuoteJson(diagnostic.fix.replacement, response);
+				response += "]}}";
+				continue;
+			}
+
 			if (!first)
 			{
 				response += ',';
@@ -4880,6 +4914,7 @@ namespace heimdall::lsp
 		}
 
 		options.standard = command->standard;
+		options.ApplyGccWarningOptions(command->arguments);
 		const std::lock_guard<std::mutex> lock(m_macro_mu);
 		if (const auto found = mMacroCache.find(command); found != mMacroCache.end())
 		{
@@ -8375,7 +8410,7 @@ namespace heimdall::lsp
 			const std::lock_guard<std::mutex> lock(m_init_mu);
 			root = mWorkspaceRoot;
 		}
-		const auto discovery = DiscoverWorkspaceSourcesDetailed(root, stop);
+		const auto discovery = DiscoverProjectSourcesDetailed(root, stop);
 		const auto snapshot  = mIndexStore.Snapshot();
 		bool complete        = discovery.complete && mIndexScanFinished.load(std::memory_order_acquire);
 		std::string issue    = discovery.complete ? std::string {}: "Workspace discovery was cancelled, truncated or failed";

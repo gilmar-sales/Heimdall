@@ -1,0 +1,34 @@
+{
+  "properties": {
+    "lspCommand": {
+      "type": "string",
+      "title": "Language Server Command",
+      "description": "Executable name or path for heimdall-lsp written into .openidea/settings.toml when running 'Heimdall: Use heimdall-lsp in This Project'.",
+      "default": "heimdall-lsp"
+    },
+    "configPath": {
+      "type": "string",
+      "title": "Config File Path",
+      "description": "Optional explicit path to .heimdall.json passed via --config. Leave empty to discover .heimdall.json automatically per file.",
+      "default": ""
+    },
+    "lintOnSave": {
+      "type": "boolean",
+      "title": "Lint on Save (CLI)",
+      "description": "Run `heimdall lint --json` when saving C/C++ files. Keep disabled when using heimdall-lsp to avoid duplicate diagnostics.",
+      "default": false
+    },
+    "enableSemantic": {
+      "type": "boolean",
+      "title": "Enable Semantic Analysis (CLI Lint)",
+      "description": "Pass --semantic and --compile-commands when running CLI lint.",
+      "default": false
+    },
+    "compileCommands": {
+      "type": "string",
+      "title": "Compile Commands Path",
+      "description": "Path to compile_commands.json relative to the project root (or absolute) used when Semantic Analysis is enabled.",
+      "default": "build/compile_commands.json"
+    }
+  }
+}

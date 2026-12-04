@@ -26,7 +26,7 @@ namespace heimdall::lsp
 	inline constexpr std::size_t kMaxWorkspaceFiles            = 20000;
 	inline constexpr std::uintmax_t kBytesPerKibibyte          = 1024;
 	inline constexpr std::uintmax_t kBytesPerMebibyte          = kBytesPerKibibyte * kBytesPerKibibyte;
-	inline constexpr std::uintmax_t kMaxWorkspaceFileMebibytes = 2;
+	inline constexpr std::uintmax_t kMaxWorkspaceFileMebibytes = 12;
 	inline constexpr std::uintmax_t kMaxWorkspaceFileBytes =
 		kMaxWorkspaceFileMebibytes* kBytesPerMebibyte;
 

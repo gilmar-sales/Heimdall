@@ -153,6 +153,20 @@ namespace heimdall::cli
 			{
 				options.checkFormat = true;
 			}
+			else if (arg == "--stdin")
+			{
+				options.stdinInput = true;
+			}
+			else if (arg == "--assume-filename" && i + 1 < argc)
+			{
+				options.assumeFilename = argv[++i];
+			}
+			else if (arg.starts_with("--assume-filename=") &&
+				arg.size() > std::string_view("--assume-filename=").size())
+			{
+				options.assumeFilename =
+					std::string_view(arg).substr(std::string_view("--assume-filename=").size());
+			}
 			else if (arg == "--fix")
 			{
 				options.fix = true;
@@ -290,9 +304,33 @@ namespace heimdall::cli
 			}
 		}
 
-		if (options.inputs.empty())
+		if (options.inputs.empty() && !options.stdinInput)
 		{
 			std::cerr << "no input paths provided\n";
+			return false;
+		}
+
+		if (options.stdinInput && options.command != Command::Format)
+		{
+			std::cerr << "--stdin is only supported by format\n";
+			return false;
+		}
+
+		if (options.stdinInput && !options.inputs.empty())
+		{
+			std::cerr << "--stdin cannot be combined with input paths\n";
+			return false;
+		}
+
+		if (options.stdinInput && (options.write || options.checkFormat))
+		{
+			std::cerr << "--stdin cannot be combined with --write or --check\n";
+			return false;
+		}
+
+		if (!options.assumeFilename.empty() && !options.stdinInput)
+		{
+			std::cerr << "--assume-filename is only supported with --stdin\n";
 			return false;
 		}
 

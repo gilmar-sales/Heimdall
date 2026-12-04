@@ -24,6 +24,7 @@ namespace heimdall::cli
 		std::uint32_t column = 1;
 		std::string code     = "syntax/parse-error";
 		std::string message;
+		heimdall::GrammarDiagnosticSeverity severity = heimdall::GrammarDiagnosticSeverity::Error;
 	};
 
 	struct ParseNodeSummary
@@ -68,6 +69,16 @@ namespace heimdall::cli
 	std::vector<SyntaxDiagnostic> ToSyntaxDiagnostics(
 		std::string_view source,
 		const std::vector<heimdall::GrammarDiagnostic>& grammar);
+
+	/// Formats `source` as if it resided at `path`, resolving `.heimdall.json` unless
+	/// `options.rule_config_explicit` is set.
+	bool FormatSource(
+		std::string_view source,
+		const std::filesystem::path& path,
+		const Options& options,
+		const heimdall::ParseTree* tree,
+		std::string& output,
+		std::string& error);
 
 	void ProcessFile(
 		const std::filesystem::path& path,

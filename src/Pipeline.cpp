@@ -87,6 +87,8 @@ namespace heimdall::cli
 			return "LambdaExpression";
 		case GrammarKind::CaseLabel:
 			return "CaseLabel";
+		case GrammarKind::LabelStatement:
+			return "LabelStatement";
 		case GrammarKind::TryStatement:
 			return "TryStatement";
 		case GrammarKind::DoStatement:
@@ -189,6 +191,11 @@ namespace heimdall::cli
 
 		if (database != nullptr)
 		{
+			if (const auto * command = database->FindOrNearest(path); command != nullptr)
+			{
+				parser_options.ApplyGccWarningOptions(command->arguments);
+			}
+
 			if (const auto * command = database->Find(path); command != nullptr)
 			{
 				if (!options.std_override)
@@ -247,11 +254,55 @@ namespace heimdall::cli
 		for (const auto& diagnostic : grammar)
 		{
 			const auto position = lines.Lookup(diagnostic.offset);
-			out.push_back(
-				{position.line, position.column, "syntax/parse-error", diagnostic.message});
+			out.push_back({position.line, position.column, diagnostic.code, diagnostic.message,
+					diagnostic.severity});
 		}
 
 		return out;
+	}
+
+	bool FormatSource(
+		std::string_view source,
+		const std::filesystem::path& path,
+		const Options& options,
+		const heimdall::ParseTree* tree,
+		std::string& output,
+		std::string& error)
+	{
+		heimdall::FormatOptions format_options = options.format_options;
+		if (!options.rule_config_explicit)
+		{
+			// Per-file chain: <file dir> -> ... -> git root, so a config
+			// inside the target subdirectory is honored even when the
+			// command runs from elsewhere.
+			auto found = heimdall::FindFormatOptions(path);
+			if (!found)
+			{
+				error = found.error();
+				return false;
+			}
+
+			if (*found)
+			{
+				format_options = * *found;
+			}
+
+			if (options.pointer_alignment_override)
+			{
+				format_options.pointer_alignment = options.pointer_alignment;
+			}
+
+			if (options.reference_alignment_override)
+			{
+				format_options.reference_alignment = options.reference_alignment;
+			}
+		}
+
+		format_options.mainFileName = path.filename().string();
+		output = tree != nullptr
+		? heimdall::Formatter(format_options).Format(*tree)
+		: heimdall::Formatter(format_options).Format(source);
+		return true;
 	}
 
 	void ProcessFile(
@@ -327,7 +378,8 @@ namespace heimdall::cli
 				const heimdall::SemanticAnalyzer analyzer;
 				const auto types  = analyzer.CollectTypeNames(source, command);
 				result.type_count = types.size();
-				result.semantic_diagnostics = tree ? analyzer.AnalyzeUnusedLocals(*tree, command)
+				result.semantic_diagnostics = tree ? analyzer.AnalyzeGccUnusedVariableWarnings(
+					*tree, command, parser_options)
 				: analyzer.AnalyzeUnusedLocals(source, command);
 				std::unordered_set<std::string> no_values;
 				std::size_t line_start = 0;
@@ -361,39 +413,12 @@ namespace heimdall::cli
 
 		if (options.command == Command::Format)
 		{
-			heimdall::FormatOptions format_options = options.format_options;
-			if (!options.rule_config_explicit)
+			if (!FormatSource(
+				source, path, options, tree ? & *tree : nullptr, result.output, result.error))
 			{
-				// Per-file chain: <file dir> -> ... -> git root, so a config
-				// inside the target subdirectory is honored even when the
-				// command runs from elsewhere.
-				auto found = heimdall::FindFormatOptions(path);
-				if (!found)
-				{
-					result.error = found.error();
-					return;
-				}
-
-				if (*found)
-				{
-					format_options = * *found;
-				}
-
-				if (options.pointer_alignment_override)
-				{
-					format_options.pointer_alignment = options.pointer_alignment;
-				}
-
-				if (options.reference_alignment_override)
-				{
-					format_options.reference_alignment = options.reference_alignment;
-				}
+				return;
 			}
 
-			format_options.mainFileName = path.filename().string();
-
-			result.output = tree ? heimdall::Formatter(format_options).Format(*tree)
-			: heimdall::Formatter(format_options).Format(source);
 			result.changed = result.output != source;
 		}
 		else

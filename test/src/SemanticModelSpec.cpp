@@ -635,8 +635,8 @@ TEST(Binder, ToleratesBrokenInput)
     }
 }
 
-TEST(Binder, DeclarationsOfParametersAreNotBound)
+TEST(Binder, DeclarationsOfParametersAreBound)
 {
     Bound bound("struct S { void f(int ignored); };\n");
-    EXPECT_EQ(bound.Find("ignored", heimdall::SymbolKind::Parameter), heimdall::kNone);
+    EXPECT_NE(bound.Find("ignored", heimdall::SymbolKind::Parameter), heimdall::kNone);
 }

@@ -74,9 +74,10 @@ namespace heimdall
 		// predefined map by pointer. The predefined map is never copied.
 		struct MacroScope
 		{
-			const Preprocessor::MacroMap* local      = nullptr;
-			const Preprocessor::ErasedSet* erased    = nullptr;
-			const Preprocessor::MacroMap* predefined = nullptr;
+			const Preprocessor::MacroMap* local                                   = nullptr;
+			const Preprocessor::ErasedSet* erased                                 = nullptr;
+			const Preprocessor::MacroMap* predefined                              = nullptr;
+			const std::unordered_map<std::string, std::size_t>* definitionOffsets = nullptr;
 
 			const std::string* Find(std::string_view name) const
 			{
@@ -108,13 +109,37 @@ namespace heimdall
 			{
 				return Find(name) != nullptr;
 			}
+
+			std::size_t DefinitionOffset(std::string_view name) const
+			{
+				if (definitionOffsets == nullptr)
+				{
+					return std::string_view::npos;
+				}
+
+				const auto found = definitionOffsets->find(std::string(name));
+				return found == definitionOffsets->end() ? std::string_view::npos : found->second;
+			}
 		};
 
 		class IfExpression
 		{
 		public:
-			IfExpression(std::string_view input, const MacroScope& macros, std::stop_token stop) :
-			m_input(input), m_macros(macros), mStop(stop) {}
+			struct UndefinedIdentifier
+			{
+				std::string name;
+				std::size_t offset = std::string_view::npos;
+			};
+
+			IfExpression(
+				std::string_view input,
+				const MacroScope& macros,
+				std::stop_token stop,
+				bool warnUndefinedIdentifiers) :
+				m_input(input),
+				m_macros(macros),
+				mStop(stop),
+				mRecordUndefined(warnUndefinedIdentifiers) {}
 
 			bool Evaluate()
 			{
@@ -129,7 +154,122 @@ namespace heimdall
 				return mTooComplex;
 			}
 
+			[[nodiscard]] const std::vector<UndefinedIdentifier>& UndefinedIdentifiers() const noexcept
+			{
+				return m_undefinedIdentifiers;
+			}
+
 		private:
+			void RecordUndefinedFromMacro(
+				std::string_view replacement,
+				std::size_t replacementOffset,
+				std::size_t depth = 0)
+			{
+				if (depth >= kMaxMacroExpansionDepth || replacementOffset == std::string_view::npos)
+				{
+					return;
+				}
+
+				for (std::size_t pos = 0; pos < replacement.size();)
+				{
+					if (replacement.substr(pos, 2) == "//")
+					{
+						return;
+					}
+
+					if (replacement.substr(pos, 2) == "/*")
+					{
+						const auto close = replacement.find("*/", pos + kCommentDelimLen);
+						pos = close == std::string_view::npos
+						? replacement.size() : close + kCommentDelimLen;
+						continue;
+					}
+
+					if (replacement[pos] == '\'' || replacement[pos] == '"')
+					{
+						const auto quote = replacement[pos++];
+						while (pos < replacement.size() && replacement[pos] != quote)
+						{
+							if (replacement[pos] == '\\' && pos + 1 < replacement.size())
+							{
+								pos += 2;
+							}
+							else
+							{
+								++pos;
+							}
+						}
+
+						if (pos < replacement.size())
+						{
+							++pos;
+						}
+
+						continue;
+					}
+
+					if (!IsIdentStart(replacement[pos]))
+					{
+						++pos;
+						continue;
+					}
+
+					const auto start = pos++;
+					while (pos < replacement.size() && IsIdentContinue(replacement[pos]))
+					{
+						++pos;
+					}
+
+					const auto name = replacement.substr(start, pos - start);
+					if (name == kDefinedKeyword)
+					{
+						while (pos < replacement.size() &&
+							std::isspace(static_cast<unsigned char>(replacement[pos])))
+						{
+							++pos;
+						}
+
+						if (pos < replacement.size() && replacement[pos] == '(')
+						{
+							++pos;
+							while (pos < replacement.size() &&
+								std::isspace(static_cast<unsigned char>(replacement[pos])))
+							{
+								++pos;
+							}
+						}
+
+						while (pos < replacement.size() && IsIdentContinue(replacement[pos]))
+						{
+							++pos;
+						}
+
+						while (pos < replacement.size() &&
+							std::isspace(static_cast<unsigned char>(replacement[pos])))
+						{
+							++pos;
+						}
+
+						if (pos < replacement.size() && replacement[pos] == ')')
+						{
+							++pos;
+						}
+
+						continue;
+					}
+
+					if (const auto * nested = m_macros.Find(name))
+					{
+						RecordUndefinedFromMacro(*nested, m_macros.DefinitionOffset(name), depth + 1);
+					}
+					else if (name != "true" && name != "false")
+					{
+						m_undefinedIdentifiers.push_back(
+							{std::string(name), replacementOffset + start});
+					}
+				}
+			}
+
 			void SkipSpace()
 			{
 				while (m_pos < m_input.size() && !mStop.stop_requested())
@@ -177,7 +317,14 @@ namespace heimdall
 				long long value = ParseAnd();
 				while (Consume("||"))
 				{
+					const bool recordUndefined = mRecordUndefined;
+					if (value != 0)
+					{
+						mRecordUndefined = false;
+					}
+
 					const long long rhs = ParseAnd();
+					mRecordUndefined    = recordUndefined;
 					value               = value != 0 || rhs != 0;
 				}
 
@@ -189,7 +336,14 @@ namespace heimdall
 				long long value = ParseCompare();
 				while (Consume("&&"))
 				{
+					const bool recordUndefined = mRecordUndefined;
+					if (value == 0)
+					{
+						mRecordUndefined = false;
+					}
+
 					const long long rhs = ParseCompare();
+					mRecordUndefined    = recordUndefined;
 					value               = value != 0 && rhs != 0;
 				}
 
@@ -313,7 +467,18 @@ namespace heimdall
 					const std::string* replacement = m_macros.Find(atom);
 					if (replacement == nullptr)
 					{
+						if (mRecordUndefined)
+						{
+							m_undefinedIdentifiers.push_back({std::string(atom)});
+						}
+
 						return 0;
+					}
+
+					if (mRecordUndefined)
+					{
+						RecordUndefinedFromMacro(
+							*replacement, m_macros.DefinitionOffset(atom));
 					}
 
 					atom = Trim(*replacement);
@@ -363,6 +528,8 @@ namespace heimdall
 			std::size_t mDepth = 0;
 			bool mTooComplex   = false;
 			std::stop_token mStop;
+			bool mRecordUndefined = false;
+			std::vector<UndefinedIdentifier> m_undefinedIdentifiers;
 		};
 
 		DirectiveKind KindOf(std::string_view name)
@@ -594,7 +761,8 @@ namespace heimdall
 	PreprocessorResult Preprocessor::Process(
 		std::string_view source,
 		bool build_active_source,
-		std::stop_token stop) const
+		std::stop_token stop,
+		bool warn_undefined_identifiers) const
 	{
 		PreprocessorResult result;
 		if (stop.stop_requested())
@@ -607,9 +775,10 @@ namespace heimdall
 		MacroMap local;
 		local.reserve(kInitialMacroCapacity);
 		ErasedSet erased;
+		std::unordered_map<std::string, std::size_t> definition_offsets;
 		const MacroScope scope
 		{
-			&local, &erased, m_predefined
+			&local, &erased, m_predefined, &definition_offsets
 		};
 		if (build_active_source)
 		{
@@ -664,10 +833,10 @@ namespace heimdall
 				while (end < source.size() && !stop.stop_requested())
 				{
 					const std::size_t next_end = source.find('\n', end);
-					const std::size_t stop =
+					const std::size_t nextLineEnd =
 						next_end == std::string_view::npos ? source.size() : next_end + 1;
-					std::string_view piece = source.substr(end, stop - end);
-					end                    = stop;
+					std::string_view piece = source.substr(end, nextLineEnd - end);
+					end                    = nextLineEnd;
 					if (!piece.empty() && piece.back() == '\n')
 					{
 						piece.remove_suffix(1);
@@ -702,12 +871,33 @@ namespace heimdall
 				result.directives.push_back({kind, line_start, line.size(), active});
 				const auto evaluate = [&]
 				{
-					IfExpression expression(trimmed, scope, stop);
-					const auto condition = expression.Evaluate();
+					IfExpression expression(trimmed, scope, stop, warn_undefined_identifiers);
+					const auto condition   = expression.Evaluate();
+					std::size_t searchFrom = 0;
+					for (const auto& identifier : expression.UndefinedIdentifiers())
+					{
+						std::size_t diagnostic_offset = identifier.offset;
+						if (diagnostic_offset == std::string_view::npos)
+						{
+							const auto line_text     = source.substr(line_start, line.size());
+							const auto name_position = line_text.find(identifier.name, searchFrom);
+							diagnostic_offset = name_position == std::string_view::npos
+							? line_start : line_start + name_position;
+							if (name_position != std::string_view::npos)
+							{
+								searchFrom = name_position + identifier.name.size();
+							}
+						}
+
+						result.diagnostics.push_back({diagnostic_offset,
+								"'" + identifier.name + "' is not defined, evaluates to '0'",
+								"preprocessor/undefined-in-if"});
+					}
+
 					if (expression.TooComplex())
 					{
 						result.diagnostics.push_back(
-							{line_start, "maximum preprocessor expression nesting exceeded"});
+							{line_start, "maximum preprocessor expression nesting exceeded", {}});
 					}
 
 					return condition;
@@ -738,14 +928,14 @@ namespace heimdall
 				{
 					if (stack.empty())
 					{
-						result.diagnostics.push_back({line_start, "#elif without matching #if"});
+						result.diagnostics.push_back({line_start, "#elif without matching #if", {}});
 					}
 					else
 					{
 						auto& frame = stack.back();
 						if (frame.saw_else)
 						{
-							result.diagnostics.push_back({line_start, "#elif after #else"});
+							result.diagnostics.push_back({line_start, "#elif after #else", {}});
 						}
 
 						const bool condition =
@@ -759,14 +949,14 @@ namespace heimdall
 				{
 					if (stack.empty())
 					{
-						result.diagnostics.push_back({line_start, "#else without matching #if"});
+						result.diagnostics.push_back({line_start, "#else without matching #if", {}});
 					}
 					else
 					{
 						auto& frame = stack.back();
 						if (frame.saw_else)
 						{
-							result.diagnostics.push_back({line_start, "duplicate #else"});
+							result.diagnostics.push_back({line_start, "duplicate #else", {}});
 						}
 
 						frame.saw_else     = true;
@@ -779,7 +969,7 @@ namespace heimdall
 				{
 					if (stack.empty())
 					{
-						result.diagnostics.push_back({line_start, "#endif without matching #if"});
+						result.diagnostics.push_back({line_start, "#endif without matching #if", {}});
 					}
 					else
 					{
@@ -799,7 +989,7 @@ namespace heimdall
 					if (name_len == 0)
 					{
 						result.diagnostics.push_back(
-							{line_start, "#define requires a macro name"});
+							{line_start, "#define requires a macro name", {}});
 					}
 					else
 					{
@@ -808,13 +998,18 @@ namespace heimdall
 						// Function-like macro: retain as an opaque definition; do not expand it.
 						if (name_len < trimmed.size() && trimmed[name_len] == '(')
 						{
+							definition_offsets.erase(name);
 							local.erase(name);
 							erased.insert(std::move(name));
 						}
 						else
 						{
+							const auto replacement          = Trim(trimmed.substr(name_len));
+							const auto replacement_position = line.find(replacement);
+							definition_offsets[name] = replacement_position == std::string_view::npos
+							? line_start : line_start + replacement_position;
 							erased.erase(name);
-							local[std::move(name)] = std::string(Trim(trimmed.substr(name_len)));
+							local[std::move(name)] = std::string(replacement);
 							// A re-#define revives the name even if previously #undef'd.
 						}
 					}
@@ -824,6 +1019,7 @@ namespace heimdall
 					std::string name(ReadWord(trimmed));
 					result.macro_events.push_back({false, line_start, name});
 					local.erase(name);
+					definition_offsets.erase(name);
 					erased.insert(std::move(name));
 				}
 			}
@@ -841,7 +1037,7 @@ namespace heimdall
 
 		if (!stack.empty())
 		{
-			result.diagnostics.push_back({source.size(), "unterminated conditional directive"});
+			result.diagnostics.push_back({source.size(), "unterminated conditional directive", {}});
 		}
 
 		result.local_macros.reserve(local.size());
